@@ -3,18 +3,31 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Not found</title>
+    <title>Not found — Vroom</title>
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#18181B" />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main>
-      <h1>Vroom</h1>
+    <main class="not-found">
+      <h1 translate="no">Vroom</h1>
       <p class="lede">Page not found.</p>
-      <a class="license" href="/">Home</a>
+      <a class="text-link text-link--back not-found-link" href="/">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12.5 8h-9M7 4.5 3.5 8 7 11.5"
+          />
+        </svg>
+        Back to home
+      </a>
     </main>
   </body>
 </html>

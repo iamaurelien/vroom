@@ -11,36 +11,189 @@
     <link rel="canonical" href="https://usevroom.app/" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://usevroom.app/" />
     <meta property="og:title" content="Vroom" />
     <meta property="og:description" content="A self-hosted dashboard for your Tesla." />
-    <meta property="og:image" content="https://usevroom.app/images/car.png" />
+    <meta property="og:image" content="https://usevroom.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Vroom self-hosted Tesla dashboard showing Car, Trips, Charging, and Stats screens." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Vroom" />
+    <meta name="twitter:description" content="A self-hosted dashboard for your Tesla." />
+    <meta name="twitter:image" content="https://usevroom.app/og.png" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <main>
-      <h1>Vroom</h1>
-      <p class="lede">A self-hosted dashboard for your Tesla.</p>
-      <div class="shots">
-        <img src="/images/car.png" width="390" height="844" alt="Car screen" />
-        <img src="/images/trips.png" width="390" height="844" alt="Trips screen" />
-        <img src="/images/charging.png" width="390" height="844" alt="Charging screen" />
-      </div>
-      <a
-        class="github-button"
-        href="https://github.com/iamaurelien/vroom"
-        data-icon="octicon-mark-github"
-        data-color-scheme="dark"
-        data-size="large"
-        data-show-count="true"
-        aria-label="iamaurelien/vroom on GitHub"
-        >GitHub</a
-      >
+      <header class="hero">
+        <div class="hero-copy">
+          <h1 translate="no">Vroom</h1>
+          <p class="lede">A self-hosted dashboard for your Tesla.</p>
+        </div>
+        <div class="actions">
+          <a class="btn" href="https://github.com/iamaurelien/vroom">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.6 7.6 0 0 1 8 4.77c.68.003 1.36.092 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"
+              />
+            </svg>
+            GitHub
+          </a>
+          <a class="text-link" href="https://github.com/iamaurelien/vroom/blob/main/docs/DEPLOY.md">
+            Install guide
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M3.5 8h9m-3.5-3.5L12.5 8 9 11.5"
+              />
+            </svg>
+          </a>
+        </div>
+      </header>
+
+      <section class="gallery" aria-label="App screenshots">
+        <div class="shots" id="shots">
+          <button type="button" class="shot" data-index="0" data-label="Car" aria-label="Enlarge Car screen">
+            <img
+              src="/images/car.webp"
+              width="390"
+              height="844"
+              alt="Car screen showing a parked Model Y at 78% battery with security, climate, and tire pressure cards"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </button>
+          <button type="button" class="shot" data-index="1" data-label="Trips" aria-label="Enlarge Trips screen">
+            <img
+              src="/images/trips.webp"
+              width="390"
+              height="844"
+              alt="Trips screen showing a Home to Work drive with efficiency, assisted driving share, and an exact driven route map"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </button>
+          <button type="button" class="shot" data-index="2" data-label="Charging" aria-label="Enlarge Charging screen">
+            <img
+              src="/images/charging.webp"
+              width="390"
+              height="844"
+              alt="Charging screen showing place filters, Home and Supercharger sessions, power telemetry, and costs"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </button>
+          <button type="button" class="shot" data-index="3" data-label="Stats" aria-label="Enlarge Stats screen">
+            <img
+              src="/images/stats.webp"
+              width="390"
+              height="844"
+              alt="Stats screen showing monthly distance, efficiency, charging cost, charging share, and parking drain"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </button>
+        </div>
+        <nav class="shot-dots" id="shot-dots" aria-label="Jump to screenshot">
+          <button type="button" class="shot-dot" data-index="0" aria-label="Show Car screen" aria-current="true"></button>
+          <button type="button" class="shot-dot" data-index="1" aria-label="Show Trips screen" aria-current="false"></button>
+          <button type="button" class="shot-dot" data-index="2" aria-label="Show Charging screen" aria-current="false"></button>
+          <button type="button" class="shot-dot" data-index="3" aria-label="Show Stats screen" aria-current="false"></button>
+        </nav>
+      </section>
+
+      <section class="bento" aria-label="Highlights">
+        <article class="bento-card bento-card--wide">
+          <h2>Official Tesla APIs, zero third-party cloud</h2>
+          <p>
+            Runs in Docker or Node.js on your own server using Tesla’s official Fleet API and Fleet Telemetry.
+            Read-only, no third-party cloud, and never wakes the car.
+          </p>
+        </article>
+        <article class="bento-card">
+          <h2>Private by default</h2>
+          <p>
+            Single-user access secured with Face ID or passkeys. Offline place labels, countries, and driven routes stay
+            on your host.
+          </p>
+        </article>
+        <article class="bento-card">
+          <h2>Built for your iPhone</h2>
+          <p>
+            Installs as an iOS-first PWA with local Web Push alerts, automatic dark and light themes, and 8 interface
+            languages.
+          </p>
+        </article>
+        <article class="bento-card bento-card--wide">
+          <h2>Everything your car streams</h2>
+          <p>
+            Live battery, climate, security, and tires, plus exact trip routes, named places, charging costs, parking
+            drain, and Sentry logs.
+          </p>
+        </article>
+      </section>
     </main>
+
     <footer>
-      <a class="license" href="https://github.com/iamaurelien/vroom/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>
+      <a class="footer-link" href="https://github.com/iamaurelien/vroom/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <span class="footer-note">Not affiliated with Tesla, Inc.</span>
     </footer>
-    <script async defer src="https://buttons.github.io/buttons.js"></script>
+
+    <dialog class="lightbox" id="lightbox" aria-labelledby="lightbox-title">
+      <div class="lightbox-inner">
+        <div class="lightbox-bar">
+          <span class="lightbox-title" id="lightbox-title"></span>
+          <div class="lightbox-controls">
+            <button type="button" class="lightbox-btn" id="lightbox-prev" aria-label="Previous screenshot">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M10 3.5L5.5 8 10 12.5"
+                />
+              </svg>
+            </button>
+            <button type="button" class="lightbox-btn" id="lightbox-next" aria-label="Next screenshot">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M6 3.5L10.5 8 6 12.5"
+                />
+              </svg>
+            </button>
+            <button type="button" class="lightbox-btn" id="lightbox-close" aria-label="Close preview">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  d="M4 4l8 8m0-8l-8 8"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <img class="lightbox-img" id="lightbox-img" width="390" height="844" alt="" />
+      </div>
+    </dialog>
+
+    <script defer src="/site.js"></script>
   </body>
 </html>
