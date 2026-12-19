@@ -19,6 +19,7 @@ import { apiGet } from '../api.ts';
 import { LineChart } from '../components/Charts.tsx';
 import { HapticButton } from '../components/Haptic.tsx';
 import { PullToRefresh } from '../components/PullToRefresh.tsx';
+import { ShareTripCard } from '../components/ShareTrip.tsx';
 import { Sheet } from '../components/Sheet.tsx';
 import { TireDiagram } from '../components/TireDiagram.tsx';
 import {
@@ -444,6 +445,11 @@ export function LiveView({ appName }: { appName: string }) {
                 </div>
                 {navMeta && <div class="nav-meta num">{navMeta}</div>}
               </Card>
+            )}
+
+            {/* Share this trip (live-tracking links for the trip in progress) */}
+            {isActiveNavigation(status) && !isStale && (
+              <ShareTripCard destinationName={status.destination?.name ?? null} />
             )}
 
             {/* Security Card */}

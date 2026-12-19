@@ -3,6 +3,7 @@ import { AUTH_ROUTES } from '../shared/auth-api.ts';
 import { PUSH_ROUTES } from '../shared/notifications.ts';
 import { PLACES_ROUTES } from '../shared/places.ts';
 import { SETTINGS_ROUTES } from '../shared/settings.ts';
+import { SHARE_ROUTES } from '../shared/share-api.ts';
 import type { ChallengeStore } from './auth/challenges.ts';
 import { requireSession } from './auth/middleware.ts';
 import { authRoutes } from './auth/routes.ts';
@@ -29,6 +30,8 @@ import type { PushStore } from './push/store.ts';
 import type { WebPushSender } from './push/webpush.ts';
 import { settingsRoutes } from './settings/routes.ts';
 import type { SettingsStore } from './settings/store.ts';
+import { ownerShareRoutes, publicShareRoutes } from './share/routes.ts';
+import type { ShareStore } from './share/store.ts';
 import { APP_VERSION } from './version.ts';
 
 /** Everything the app needs, injected so tests can pass fakes (in-memory store, fake upstream, fixed clock). */
@@ -51,6 +54,8 @@ export interface AppDeps {
   upstream: UpstreamClient;
   /** Offline GeoNames gazetteer for locality enrichment; optional (empty when omitted). */
   gazetteer?: Gazetteer;
+  /** Live trip sharing store; optional so older test harnesses keep compiling, main.ts always provides it. */
+  shares?: ShareStore;
   /** Serve the built frontend. False in dev (Vite serves it) and in most tests. */
   serveStatic: boolean;
   /** Optional clock override for tests. */
@@ -122,6 +127,19 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
       languagePref: () => deps.settings.get().language,
     }),
   );
+  // Live trip sharing, owner side: /api/* (session above) + the same JSON/Origin CSRF guard
+  // as settings and places. Public side: no session, the share token in the URL fragment is
+  // the credential; its own rate-limit bucket.
+  if (deps.shares) {
+    const shareDeps = { shares: deps.shares, upstream: deps.upstream, origin: config.origin, now };
+    app.on('POST', SHARE_ROUTES.create, requireJsonPostFromOrigin(config.origin));
+    app.on('DELETE', SHARE_ROUTES.itemPattern, requireJsonMutationFromOrigin(config.origin, ['DELETE']));
+    app.route('/api', ownerShareRoutes(shareDeps));
+    app.use('/share/*', noStore());
+    app.use('/share/*', rateLimit({ name: 'share-public', windowMs: 60_000, max: 120, now }));
+    app.route('/share', publicShareRoutes(shareDeps));
+  }
+
   app.route('/api', proxyRoutes(deps.upstream, deps.gazetteer));
 
   if (deps.serveStatic) mountStatic(app, config.staticDir);
