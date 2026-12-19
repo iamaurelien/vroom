@@ -5,7 +5,7 @@ screen ("Share this trip"), a public link that family members can open on any
 phone to follow the current trip: live position on a map, battery, speed,
 range, destination and ETA. No account is created for viewers.
 
-Sharing a *finished* trip is deliberately out of scope: this feature is about a
+Sharing a _finished_ trip is deliberately out of scope: this feature is about a
 trip in progress, and links die automatically (see below).
 
 ## How it works

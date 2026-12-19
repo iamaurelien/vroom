@@ -142,7 +142,6 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
 
   app.route('/api', proxyRoutes(deps.upstream, deps.gazetteer));
 
-
   if (deps.serveStatic) mountStatic(app, config.staticDir);
 
   app.notFound((c) => c.json({ error: 'not_found' }, 404));
