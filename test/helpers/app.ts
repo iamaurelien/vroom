@@ -11,6 +11,7 @@ import { SqlitePlacesStore } from '../../src/server/places/store.ts';
 import type { UpstreamClient } from '../../src/server/proxy/upstream.ts';
 import { SqlitePushStore } from '../../src/server/push/store.ts';
 import { SqliteSettingsStore } from '../../src/server/settings/store.ts';
+import { SqliteShareStore } from '../../src/server/share/store.ts';
 
 export const TEST_ORIGIN = 'http://localhost:5173';
 
@@ -76,6 +77,7 @@ export function buildTestApp(overrides: Partial<AppDeps> = {}) {
     challenges: new MemoryChallengeStore(clock.now),
     webauthn: new SimpleWebAuthnService({ rpId: config.rpId, rpName: config.rpName, origin: config.origin }),
     upstream: fakeUpstream(),
+    shares: new SqliteShareStore(new DatabaseSync(':memory:')),
     serveStatic: false,
     now: clock.now,
     ...overrides,

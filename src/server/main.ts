@@ -15,6 +15,7 @@ import { SqlitePushStore } from './push/store.ts';
 import { OpenMeteoClient } from './push/weather.ts';
 import { NativeWebPushSender } from './push/webpush.ts';
 import { SqliteSettingsStore } from './settings/store.ts';
+import { openShareDatabase, SqliteShareStore } from './share/store.ts';
 
 function main(): void {
   let config: Config;
@@ -38,6 +39,7 @@ function main(): void {
   const settings = new SqliteSettingsStore(db);
   const places = new SqlitePlacesStore(db);
   const pushStore = new SqlitePushStore(db);
+  const shares = new SqliteShareStore(openShareDatabase(config.dataDir));
   const pushSender = config.vapid ? new NativeWebPushSender(config.vapid) : null;
   const upstream = new FetchUpstreamClient(config.upstreamUrl, config.upstreamTimeoutMs);
   const gazetteer = loadGazetteerFromFile(config.geonamesPath, logger);
@@ -61,6 +63,7 @@ function main(): void {
     webauthn: new SimpleWebAuthnService({ rpId: config.rpId, rpName: config.rpName, origin: config.origin }),
     upstream,
     gazetteer,
+    shares,
     serveStatic: config.serveStatic,
   });
 
@@ -84,8 +87,10 @@ function main(): void {
   }
 
   store.purgeExpired(now());
+  shares.purgeExpired(now());
   const purgeInterval = setInterval(() => {
     store.purgeExpired(now());
+    shares.purgeExpired(now());
   }, 60 * 60_000);
   purgeInterval.unref();
 
@@ -102,6 +107,7 @@ function main(): void {
     notificationEngine?.stop();
     server.close(() => {
       store.close();
+      shares.close();
       process.exit(0);
     });
   };

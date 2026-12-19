@@ -20,6 +20,13 @@ import {
   type SettingsPatch,
   type SettingsResponse,
 } from '../shared/settings.ts';
+import {
+  type CreateShareRequest,
+  type CreateShareResponse,
+  SHARE_ROUTES,
+  type ShareListResponse,
+  type ShareMeta,
+} from '../shared/share-api.ts';
 import type { TripRoute, UpstreamEndpoint, UpstreamQuery, UpstreamResponseMap } from '../shared/upstream-types.ts';
 
 export class UnauthenticatedError extends Error {
@@ -271,4 +278,44 @@ export async function apiDeletePlace(id: number, body: DeletePlaceRequest = {}):
     throw new ApiError(res.status, `DELETE ${url} -> ${res.status}`, err.reason, err.code);
   }
   return (await res.json()) as PlaceDeleteResponse;
+}
+
+/** List active live trip share links (metadata only; never tokens). */
+export async function apiListShares(signal?: AbortSignal): Promise<ShareMeta[]> {
+  const res = await fetch(SHARE_ROUTES.list, {
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' },
+    ...(signal ? { signal } : {}),
+  });
+  if (res.status === 401) handleUnauthorized();
+  if (!res.ok) throw new ApiError(res.status, `GET ${SHARE_ROUTES.list} -> ${res.status}`);
+  return ((await res.json()) as ShareListResponse).shares;
+}
+
+/** Create a live trip share link (CSRF-protected JSON POST). The returned url carries the one-time token. */
+export async function apiCreateShare(input: CreateShareRequest): Promise<CreateShareResponse> {
+  const res = await fetch(SHARE_ROUTES.create, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (res.status === 401) handleUnauthorized();
+  if (!res.ok) {
+    throw new ApiError(res.status, `POST ${SHARE_ROUTES.create} -> ${res.status}`, await readErrorReason(res));
+  }
+  return (await res.json()) as CreateShareResponse;
+}
+
+/** Revoke a share link immediately (CSRF-protected JSON DELETE). */
+export async function apiRevokeShare(id: string): Promise<void> {
+  const res = await fetch(SHARE_ROUTES.item(id), {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+  });
+  if (res.status === 401) handleUnauthorized();
+  if (!res.ok) {
+    throw new ApiError(res.status, `DELETE ${SHARE_ROUTES.item(id)} -> ${res.status}`, await readErrorReason(res));
+  }
 }

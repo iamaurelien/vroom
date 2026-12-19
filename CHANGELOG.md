@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Share a trip in progress: from the Car screen, the owner can create a public live-tracking link (position, battery, speed, destination and ETA) with a chosen lifetime ("when this trip ends", 1 hour to 7 days) and location precision (exact, rounded ~1 km, city only), then revoke it anytime. Tokens are stored hashed, viewers need no account, and the public page only ever receives a minimal precision-rounded view with no VIN or odometer. See `docs/share-live-tracking.md`.
 - Public product site at [usevroom.app](https://usevroom.app).
 
 ## [0.9.2] - 2026-12-01
