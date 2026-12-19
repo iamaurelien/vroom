@@ -1,6 +1,6 @@
 # Share a trip in progress (live tracking links)
 
-Anyone self-hosting Vroom can let the owner generate, from the **Status**
+Anyone self-hosting Vroom can let the owner generate, from the **Car**
 screen ("Share this trip"), a public link that family members can open on any
 phone to follow the current trip: live position on a map, battery, speed,
 range, destination and ETA. No account is created for viewers.
@@ -35,7 +35,7 @@ Owner (signed in)                Vroom server                     Viewer (public
 - **Until this trip ends**: requires a trip in progress at creation time; the
   link is revoked (HTTP 410 "trip ended") as soon as the ingestor reports no
   open trip. A 7-day hard cap still applies.
-- Revocation is immediate, from the Status screen. Expired and revoked links
+- Revocation is immediate, from the Car screen. Expired and revoked links
   are indistinguishable to viewers (401).
 
 ## Security notes

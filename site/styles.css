@@ -250,6 +250,22 @@ h1 {
   text-wrap: balance;
 }
 
+.share-card {
+  display: grid;
+  gap: 20px;
+  align-items: center;
+}
+
+.share-card img {
+  justify-self: center;
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #09090b;
+}
+
 .bento-card p {
   margin: 0;
   font-size: 0.875rem;
@@ -495,6 +511,18 @@ button:focus-visible {
 
   .bento-card--wide {
     grid-column: span 7;
+  }
+
+  .bento-card--full {
+    grid-column: span 12;
+  }
+
+  .share-card {
+    grid-template-columns: minmax(0, 1fr) 240px;
+  }
+
+  .share-card img {
+    justify-self: end;
   }
 }
 

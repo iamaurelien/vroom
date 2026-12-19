@@ -42,7 +42,7 @@ export const SHARE_PAGE_CSP = [
   "default-src 'none'",
   "script-src 'self' 'unsafe-inline' https://unpkg.com",
   "style-src 'self' 'unsafe-inline' https://unpkg.com",
-  "img-src 'self' data: https://*.tile.openstreetmap.org",
+  "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
   "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'self'",
