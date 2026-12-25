@@ -203,7 +203,7 @@ First public release of Vroom, a self-hosted dashboard for Tesla vehicles only. 
 - An installable app you host yourself.
 
 [Unreleased]: https://github.com/iamaurelien/vroom/compare/v0.10.0...HEAD
-[0.10.0]: https://github.com/iamaurelien/vroom/compare/v0.9.2...v0.10.0
+[0.10.0]: https://github.com/iamaurelien/vroom/releases/tag/v0.10.0
 [0.9.2]: https://github.com/iamaurelien/vroom/releases/tag/v0.9.2
 [0.9.1]: https://github.com/iamaurelien/vroom/releases/tag/v0.9.1
 [0.9.0]: https://github.com/iamaurelien/vroom/releases/tag/v0.9.0
