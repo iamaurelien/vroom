@@ -11,7 +11,8 @@ const API_TARGET = `http://127.0.0.1:${process.env.PORT ?? '8790'}`;
 /**
  * Injects the precache list into the service worker after the build is written
  * (replaces the __PRECACHE_MANIFEST__ identifier in sw.js). Avoids a Workbox dependency.
- * Precached: every file in dist/web (bundle + public/) except sw.js and source maps;
+ * Precached: every file in dist/web (bundle + public/) except sw.js, source maps and the public
+ * tracking page (share.html has no URL of its own, so precaching it would fail the install);
  * index.html is cached as "/". The version is a hash of names + contents, so any change
  * yields a new cache name and the SW purges old caches on activate.
  */
@@ -24,7 +25,7 @@ function precacheManifest(): Plugin {
       const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
         .filter((d) => d.isFile())
         .map((d) => relative(outDir, join(d.parentPath, d.name)).split(sep).join('/'))
-        .filter((f) => f !== 'sw.js' && !f.endsWith('.map'))
+        .filter((f) => f !== 'sw.js' && f !== 'share.html' && !/^assets\/share-/.test(f) && !f.endsWith('.map'))
         .sort();
       const hash = createHash('sha256');
       for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
@@ -40,6 +41,19 @@ function precacheManifest(): Plugin {
   };
 }
 
+/** Dev only: serve share.html at /share/:id, as the API server does in production. */
+function sharePageDev(): Plugin {
+  return {
+    name: 'share-page-dev',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (/^\/share\/[^/?]+(?:\?|$)/.test(req.url ?? '')) req.url = '/share.html';
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
   root: r('./src/web'),
   publicDir: r('./src/web/public'),
@@ -51,7 +65,7 @@ export default defineConfig({
     // Keep everything as files: CSP has no 'unsafe-inline' and no data: scripts.
     assetsInlineLimit: 0,
     rolldownOptions: {
-      input: { main: r('./src/web/index.html'), sw: r('./src/sw/sw.ts') },
+      input: { main: r('./src/web/index.html'), share: r('./src/web/share.html'), sw: r('./src/sw/sw.ts') },
       output: {
         entryFileNames: (chunk) => (chunk.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js'),
       },
@@ -60,7 +74,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
-  plugins: [precacheManifest()],
+  plugins: [precacheManifest(), sharePageDev()],
   server: {
     host: '127.0.0.1',
     port: 5173,
@@ -70,6 +84,7 @@ export default defineConfig({
       '^/api(?:/|$)': API_TARGET,
       '^/auth(?:/|$)': API_TARGET,
       '^/healthz$': API_TARGET,
+      '^/share/[^/]+/data$': API_TARGET,
     },
   },
 });

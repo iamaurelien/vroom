@@ -12,6 +12,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Share a trip in progress: from the Car screen, the owner can create a public live-tracking link (position, battery, speed, destination and ETA) with a chosen lifetime ("when this trip ends", 1 hour to 7 days) and location precision (exact, rounded ~1 km, city only), then revoke it anytime. Tokens are stored hashed, viewers need no account, and the public page only ever receives a minimal precision-rounded view with no VIN or odometer. See `docs/share-live-tracking.md`.
 - Public product site at [usevroom.app](https://usevroom.app).
 
+### Fixed
+
+- Docker: Vroom no longer crashes when `./data` was created by root, and Fleet Telemetry no longer crashes because it cannot read `tls.key`.
+- Live sharing: a link created "until this trip ends" is bound to that trip and can no longer come back to life on the next one.
+- `docs/DEPLOY.md`: backups now cover `vehicle.db` (all trips and charges), and the systemd steps set file ownership and city names.
+
+### Security
+
+- Live sharing: with a rounded location, viewers see the destination's city instead of its exact name.
+- Live sharing: the public page is bundled with Vroom instead of loading Leaflet from a CDN, and uses the same strict CSP as the app.
+- `telemetry/config.json.example` no longer writes vehicle data to the container logs. **Existing installs**: remove `"logger"` from `records.V` in `telemetry/config.json`, then run `docker compose up -d --force-recreate fleet-telemetry` in `telemetry/`. This also deletes the old container's logs.
+- Updated Hono.
+
 ## [0.9.2] - 2026-12-01
 
 ### Added

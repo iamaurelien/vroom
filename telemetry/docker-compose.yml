@@ -17,11 +17,30 @@ services:
     expose:
       - "1883"
 
+  # tesla/fleet-telemetry runs as uid 65532 and tls.key is mode 600: make that uid its owner
+  # before every start. Reuses the mosquitto image to avoid another download; exits right away.
+  tls-permissions:
+    image: eclipse-mosquitto:2
+    user: "0:0"
+    entrypoint: ["chown", "65532:65532", "/tls.key"]
+    volumes:
+      - ./certs/tls.key:/tls.key
+    network_mode: none
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+
   fleet-telemetry:
     image: tesla/fleet-telemetry:latest
     restart: unless-stopped
     depends_on:
-      - mosquitto
+      mosquitto:
+        condition: service_started
+      tls-permissions:
+        condition: service_completed_successfully
     ports:
       - "8443:443"
     volumes:

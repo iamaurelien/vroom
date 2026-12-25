@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
 import type { Hono } from 'hono';
 import type { AppEnv } from './env.ts';
@@ -28,6 +29,15 @@ function hasTraversal(rawUrl: string): boolean {
     return true;
   }
   return decoded.includes('..') || decoded.includes('\\') || decoded.includes('\0');
+}
+
+/** The public tracking page, served by share/routes.ts at /share/:id. Null when it was not built. */
+export function readSharePage(staticDir: string): string | null {
+  try {
+    return readFileSync(join(resolve(staticDir), 'share.html'), 'utf8');
+  } catch {
+    return null;
+  }
 }
 
 /**

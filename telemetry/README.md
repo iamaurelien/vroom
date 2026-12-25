@@ -44,6 +44,10 @@ docker compose up -d --build
 curl -fsS http://127.0.0.1:8787/health
 ```
 
+`generate-certs.sh` keeps `tls.key` at mode 600. The Fleet Telemetry server runs as uid 65532, so a short-lived `tls-permissions` container makes that uid the owner of `tls.key` before each start.
+
+`config.json` sends vehicle data (`V` records) to MQTT only. Do not add `"logger"` to `V`: it prints every record, GPS positions included, to the container logs.
+
 The Fleet Telemetry listener is published on host port **8443** (container 443). The hostname in the signed `fleet_telemetry_config` must match `DOMAIN`, and that name must be in the server certificate SAN.
 
 ## Pushing a telemetry config
