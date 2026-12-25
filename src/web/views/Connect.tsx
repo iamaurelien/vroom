@@ -11,12 +11,14 @@ import {
   ApiError,
   apiTeslaActivate,
   apiTeslaCallback,
+  apiTeslaConsent,
   apiTeslaLogin,
   apiTeslaSaveApp,
   apiTeslaStatus,
   apiTeslaVehicles,
 } from '../api.ts';
 import { AppMark } from '../components/AppMark.tsx';
+import { ConsentForm } from '../components/ConsentForm.tsx';
 import { useT } from '../lib/i18n.tsx';
 import { navigate, ROUTES } from '../router.ts';
 
@@ -32,7 +34,7 @@ const ERROR_KEYS: Partial<Record<TeslaErrorCode, MessageKey>> = {
   max_configs: 'tesla.errConfigs',
 };
 
-const STEP_NUMBER = { app: 1, login: 2, vehicle: 3 } as const;
+const STEP_NUMBER = { consent: 1, app: 1, login: 2, vehicle: 3 } as const;
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const t = useT();
@@ -170,6 +172,18 @@ export function ConnectView() {
     );
   }
 
+  if (status.step === 'consent' && status.operator) {
+    return frame(
+      t('consent.title'),
+      null,
+      <ConsentForm
+        operator={status.operator}
+        busy={busy}
+        onAgree={(request) => void run(async () => show(await apiTeslaConsent(request)))}
+      />,
+    );
+  }
+
   if (status.step === 'app') {
     return frame(
       t('tesla.appTitle'),
@@ -282,7 +296,7 @@ export function ConnectView() {
       <button type="button" class="btn btn--primary btn--full" onClick={() => navigate(ROUTES.car, true)}>
         {t('tesla.openVroom')}
       </button>
-      <p class="field__hint connect-hint">{t('tesla.doneHint')}</p>
+      {!status.hosted && <p class="field__hint connect-hint">{t('tesla.doneHint')}</p>}
     </>,
   );
 }

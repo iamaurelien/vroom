@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import type { TeslaErrorCode, TeslaStatus, TeslaVehicle } from '../../shared/tesla-setup.ts';
+import type { ConsentRequest, Operator, TeslaErrorCode, TeslaStatus, TeslaVehicle } from '../../shared/tesla-setup.ts';
 import { TESLA_CALLBACK_PATH } from '../../shared/tesla-setup.ts';
+import type { ConsentStore } from '../hosted/consent.ts';
 import type { Logger } from '../logger.ts';
 import { telemetryFields } from './fields.ts';
 import type { TeslaRegion, TeslaState, TeslaStateStore } from './store.ts';
@@ -13,6 +14,7 @@ const API_BASE: Record<TeslaRegion, string> = {
 };
 /** Read-only scopes: Vroom never sends commands to the car. */
 const USER_SCOPES = 'openid offline_access vehicle_device_data vehicle_location';
+const USER_SCOPES_WITHOUT_LOCATION = 'openid offline_access vehicle_device_data';
 
 const DAY_MS = 86_400_000;
 const LOGIN_TTL_MS = 15 * 60_000;
@@ -46,6 +48,12 @@ export interface TeslaServiceDeps {
   /** PEM of the CA that issued the telemetry server certificate. */
   telemetryCa: () => string;
   telemetryPort: number;
+  /** Hosted version: one Tesla app, already registered, shared by every customer. */
+  app?: { clientId: string; clientSecret: string; domain: string; operator: Operator } | null;
+  /** Hosted version: nothing is collected before the owner agreed. Required with `app`. */
+  consents?: ConsentStore | null;
+  /** Called when the owner's car changes; null when the Tesla is disconnected. */
+  onVin?: (vin: string | null) => void;
   now?: () => number;
   fetch?: typeof fetch;
 }
@@ -90,7 +98,7 @@ export class TeslaService {
     this.#deps = deps;
     this.#now = deps.now ?? Date.now;
     this.#fetch = deps.fetch ?? fetch;
-    this.#domain = new URL(deps.origin).hostname;
+    this.#domain = deps.app?.domain ?? new URL(deps.origin).hostname;
   }
 
   get vin(): string | null {
@@ -99,15 +107,22 @@ export class TeslaService {
 
   status(): TeslaStatus {
     const s = this.#deps.store.read();
-    const step = !s.clientId
-      ? 'app'
-      : !s.refreshToken || s.problem === 'login'
-        ? 'login'
-        : !s.configExpiresAt || s.problem === 'key'
-          ? 'vehicle'
-          : 'done';
+    const consent = this.#deps.consents?.current() ?? null;
+    const step =
+      this.#deps.app && !consent
+        ? 'consent'
+        : !this.#credentials()
+          ? 'app'
+          : !s.refreshToken || s.problem === 'login'
+            ? 'login'
+            : !s.configExpiresAt || s.problem === 'key'
+              ? 'vehicle'
+              : 'done';
     return {
       enabled: true,
+      hosted: Boolean(this.#deps.app),
+      operator: this.#deps.app?.operator ?? null,
+      consent,
       step,
       problem: s.problem ?? null,
       appName: `Vroom ${this.#domain}`,
@@ -121,6 +136,7 @@ export class TeslaService {
 
   /** Checks the owner's Tesla app credentials and registers this domain in both regions. */
   async saveApp(clientId: string, clientSecret: string): Promise<void> {
+    if (this.#deps.app) throw new TeslaError('bad_request');
     const results = await Promise.allSettled(
       (['na', 'eu'] as const).map(async (region) => {
         await this.#register(region, clientId, clientSecret);
@@ -143,18 +159,47 @@ export class TeslaService {
     });
   }
 
+  /** Records the owner's choices and applies them. Location can change at any time. */
+  async consent(request: ConsentRequest): Promise<void> {
+    const { consents, app } = this.#deps;
+    if (!app || !consents || !request.vehicle || !request.tesla) throw new TeslaError('bad_request');
+    const before = consents.current();
+    consents.give(request.location, this.#now());
+    if (!before || before.location === request.location) return;
+    const { vin, configExpiresAt } = this.#deps.store.read();
+    if (request.location) {
+      // Tesla must ask the owner again: the current sign-in does not cover location.
+      const { refreshToken: _r, accessToken: _a, configExpiresAt: _e, ...rest } = this.#deps.store.read();
+      this.#deps.store.write(rest);
+    } else if (vin && configExpiresAt) {
+      this.#patch({ configStale: true });
+      await this.#pushConfig(vin);
+    }
+  }
+
+  #location(): boolean {
+    return !this.#deps.app || this.#deps.consents?.current()?.location === true;
+  }
+
+  #requireConsent(): void {
+    if (this.#deps.app && !this.#deps.consents?.current()) throw new TeslaError('bad_request');
+  }
+
   /** URL of Tesla's sign-in page. */
   startLogin(): string {
-    const { clientId } = this.#deps.store.read();
+    this.#requireConsent();
+    const clientId = this.#credentials()?.clientId;
     if (!clientId) throw new TeslaError('bad_request');
-    const state = randomBytes(24).toString('base64url');
+    // Tesla always returns to the host's shared address, which reads the customer's name from the state.
+    const prefix = this.#deps.app ? `${new URL(this.#deps.origin).hostname.split('.')[0]}.` : '';
+    const state = prefix + randomBytes(24).toString('base64url');
     this.#login = { state, expiresAt: this.#now() + LOGIN_TTL_MS };
     const url = new URL(AUTHORIZE_URL);
     url.search = new URLSearchParams({
       response_type: 'code',
       client_id: clientId,
       redirect_uri: this.#redirectUri(),
-      scope: USER_SCOPES,
+      scope: this.#location() ? USER_SCOPES : USER_SCOPES_WITHOUT_LOCATION,
       state,
       prompt: 'login',
       prompt_missing_scopes: 'true',
@@ -168,11 +213,12 @@ export class TeslaService {
     this.#login = null;
     if (!login || login.state !== state || login.expiresAt <= this.#now()) throw new TeslaError('bad_state');
     const s = this.#deps.store.read();
-    if (!s.clientId || !s.clientSecret) throw new TeslaError('bad_request');
+    const app = this.#credentials();
+    if (!app) throw new TeslaError('bad_request');
     const token = await this.#token({
       grant_type: 'authorization_code',
-      client_id: s.clientId,
-      client_secret: s.clientSecret,
+      client_id: app.clientId,
+      client_secret: app.clientSecret,
       code,
       audience: API_BASE[s.regions?.[0] ?? 'na'],
       redirect_uri: this.#redirectUri(),
@@ -180,8 +226,8 @@ export class TeslaService {
     if (!token.refresh_token) throw new TeslaError('tesla_error', 'Tesla returned no refresh token');
     const region = regionFromToken(token.access_token) ?? s.regions?.[0] ?? 'na';
     this.#saveToken(token, { region, problem: s.problem === 'login' ? null : (s.problem ?? null) });
-    if (!s.regions?.includes(region)) {
-      await this.#register(region, s.clientId, s.clientSecret);
+    if (!this.#deps.app && !s.regions?.includes(region)) {
+      await this.#register(region, app.clientId, app.clientSecret);
       this.#patch({ regions: [...(s.regions ?? []), region] });
     }
   }
@@ -199,10 +245,18 @@ export class TeslaService {
 
   /** Sends the signed streaming configuration to the car. Throws 'missing_key' until the key is added. */
   async activate(vin: string, timeZone?: string): Promise<void> {
+    this.#requireConsent();
     const vehicle = (await this.vehicles()).find((v) => v.vin === vin);
     if (!vehicle) throw new TeslaError('bad_request');
     await this.#pushConfig(vin);
     this.#patch({ vin, vehicleName: vehicle.name, ...(timeZone ? { timeZone } : {}) });
+    this.#deps.onVin?.(vin);
+  }
+
+  /** The car was connected by someone else, a new owner for example. Leaves their stream alone. */
+  release(): void {
+    const { vin: _vin, vehicleName: _name, configExpiresAt: _expires, ...rest } = this.#deps.store.read();
+    this.#deps.store.write({ ...rest, problem: null });
   }
 
   /** Stops the stream and forgets every Tesla credential. Recorded trips are kept. */
@@ -216,6 +270,8 @@ export class TeslaService {
       }
     }
     this.#deps.store.clear();
+    this.#deps.consents?.withdraw(this.#now());
+    this.#deps.onVin?.(null);
   }
 
   /**
@@ -229,7 +285,7 @@ export class TeslaService {
     try {
       if (now - (s.refreshedAt ?? 0) >= REFRESH_TOKEN_EVERY_MS) await this.#refresh();
 
-      let push = s.problem === 'key' || s.configExpiresAt - now <= RENEW_CONFIG_BEFORE_MS;
+      let push = s.configStale === true || s.problem === 'key' || s.configExpiresAt - now <= RENEW_CONFIG_BEFORE_MS;
       if (!push && now - (s.configCheckedAt ?? 0) >= CHECK_CONFIG_EVERY_MS) {
         const body = (await this.#api('GET', `/api/1/vehicles/${s.vin}/fleet_telemetry_config`)) as {
           response?: { config?: unknown } | null;
@@ -252,8 +308,14 @@ export class TeslaService {
     }
   }
 
+  #credentials(): { clientId: string; clientSecret: string } | null {
+    if (this.#deps.app) return this.#deps.app;
+    const { clientId, clientSecret } = this.#deps.store.read();
+    return clientId && clientSecret ? { clientId, clientSecret } : null;
+  }
+
   #redirectUri(): string {
-    return `${this.#deps.origin}${TESLA_CALLBACK_PATH}`;
+    return `${this.#deps.app ? `https://${this.#domain}` : this.#deps.origin}${TESLA_CALLBACK_PATH}`;
   }
 
   #patch(patch: Partial<TeslaState>): void {
@@ -313,11 +375,12 @@ export class TeslaService {
 
   async #doRefresh(): Promise<string> {
     const s = this.#deps.store.read();
-    if (!s.clientId || !s.refreshToken) throw new TeslaError('login_required');
+    const app = this.#credentials();
+    if (!app || !s.refreshToken) throw new TeslaError('login_required');
     try {
       const token = await this.#token({
         grant_type: 'refresh_token',
-        client_id: s.clientId,
+        client_id: app.clientId,
         refresh_token: s.refreshToken,
       });
       this.#saveToken(token);
@@ -363,7 +426,7 @@ export class TeslaService {
           hostname: this.#domain,
           port: this.#deps.telemetryPort,
           ca: this.#deps.telemetryCa(),
-          fields: telemetryFields(),
+          fields: telemetryFields(this.#location()),
           alert_types: ['customer', 'service'],
           exp: Math.floor(expiresAt / 1000),
         },
@@ -377,7 +440,7 @@ export class TeslaService {
     if (skipped === 'missing_key' || skipped === 'max_configs') throw new TeslaError(skipped);
     if (skipped?.startsWith('unsupported')) throw new TeslaError('unsupported_vehicle');
     if (skipped || body.response?.updated_vehicles === 0) throw new TeslaError('tesla_error', skipped ?? null);
-    this.#patch({ configExpiresAt: expiresAt, configCheckedAt: this.#now(), problem: null });
+    this.#patch({ configExpiresAt: expiresAt, configCheckedAt: this.#now(), problem: null, configStale: false });
   }
 
   async #request(url: string, init: RequestInit): Promise<{ ok: boolean; status: number; body: unknown }> {

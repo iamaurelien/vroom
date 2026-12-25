@@ -1,7 +1,8 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { enrichProxyBody } from '../../src/server/geonames/enrich.ts';
 import {
@@ -10,6 +11,7 @@ import {
   loadGazetteerFromFile,
   MAX_LOCALITY_DISTANCE_M,
 } from '../../src/server/geonames/gazetteer.ts';
+import { LazyGazetteer } from '../../src/server/geonames/lazy.ts';
 import { haversineM } from '../../src/shared/places.ts';
 import { buildTestApp, fakeUpstream } from '../helpers/app.ts';
 
@@ -289,5 +291,35 @@ describe('proxy locality enrichment', () => {
     const res = await app.request('/api/trips', { headers: { Cookie: `tsid=${tsid}` } });
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: 'upstream_err' });
+  });
+});
+
+describe('LazyGazetteer', () => {
+  it('answers exactly like the in-memory grid, on the real data', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vroom-lazy-'));
+    try {
+      const path = join(dir, 'cities500.sqlite');
+      writeFileSync(path, gunzipSync(readFileSync('data/geonames/cities500.sqlite.gz')));
+      const db = new DatabaseSync(path);
+      db.exec('CREATE INDEX p_lat ON p (lat, lon)');
+      const grid = loadGazetteerFromDatabase(db);
+      const spots = db.prepare('SELECT lat, lon FROM p WHERE id % 97 = 0').all() as { lat: number; lon: number }[];
+      db.close();
+      const lazy = new LazyGazetteer(path);
+      expect(lazy.size).toBeGreaterThan(200_000);
+      const points = [
+        ...spots.flatMap(({ lat, lon }, i) => [
+          { lat, lon },
+          { lat: Math.min(90, lat + ((i % 7) - 3) * 0.04), lon: Math.min(180, lon + ((i % 5) - 2) * 0.05) },
+        ]),
+        ...[-17.8, -16.5, 52, 65, 71].flatMap((lat) => [179.99, -179.99, 180, -180].map((lon) => ({ lat, lon }))),
+        { lat: 78.22, lon: 15.6 },
+        { lat: 89.95, lon: 10 },
+      ];
+      const different = points.filter((p) => lazy.lookupLocality(p.lat, p.lon) !== grid.lookupLocality(p.lat, p.lon));
+      expect(different).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

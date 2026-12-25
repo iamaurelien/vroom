@@ -1,3 +1,4 @@
+import { ACCOUNT_ROUTES } from '../shared/account.ts';
 import {
   PUSH_ROUTES,
   type PushDeleteRequest,
@@ -28,6 +29,7 @@ import {
   type ShareMeta,
 } from '../shared/share-api.ts';
 import {
+  type ConsentRequest,
   TESLA_ROUTES,
   type TeslaActivateRequest,
   type TeslaAppRequest,
@@ -343,8 +345,12 @@ async function teslaRequest<T>(method: 'GET' | 'POST' | 'DELETE', url: string, b
   return (await res.json()) as T;
 }
 
+/** Hosted version: erases the account. The server goes away right after. */
+export const apiDeleteAccount = () => teslaRequest<{ ok: boolean }>('DELETE', ACCOUNT_ROUTES.root);
+
 /** Guided Tesla connection. Every call answers with the up-to-date status unless noted. */
 export const apiTeslaStatus = () => teslaRequest<TeslaStatus>('GET', TESLA_ROUTES.root);
+export const apiTeslaConsent = (req: ConsentRequest) => teslaRequest<TeslaStatus>('POST', TESLA_ROUTES.consent, req);
 export const apiTeslaSaveApp = (req: TeslaAppRequest) => teslaRequest<TeslaStatus>('POST', TESLA_ROUTES.app, req);
 export const apiTeslaCallback = (req: TeslaCallbackRequest) =>
   teslaRequest<TeslaStatus>('POST', TESLA_ROUTES.callback, req);

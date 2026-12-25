@@ -80,10 +80,14 @@ const WITH_DELTA: Record<string, FieldSpec> = {
   SelfDrivingMilesSinceReset: { interval_seconds: 60, minimum_delta: 1 },
 };
 
-export function telemetryFields(): Record<string, FieldSpec> {
+/** Everything that says where the car is or goes. */
+const LOCATION_FIELDS = ['Location', 'DestinationLocation', 'DestinationName'];
+
+export function telemetryFields(location = true): Record<string, FieldSpec> {
   const fields: Record<string, FieldSpec> = { ...WITH_DELTA };
   for (const [seconds, names] of Object.entries(BY_INTERVAL)) {
     for (const name of names) fields[name] = { interval_seconds: Number(seconds) };
   }
+  if (!location) for (const name of LOCATION_FIELDS) delete fields[name];
   return fields;
 }

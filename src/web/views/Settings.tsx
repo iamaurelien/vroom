@@ -16,6 +16,7 @@ import type { TeslaStatus } from '../../shared/tesla-setup.ts';
 import { ApiError, apiGet, apiGetPushStatus, apiSendTestPush } from '../api.ts';
 import { formatAuthError, logout, registerPasskey } from '../auth.ts';
 import { HapticButton } from '../components/Haptic.tsx';
+import { HostedAccountCard } from '../components/HostedAccount.tsx';
 import { type PlaceFormMode, PlaceFormSheet } from '../components/PlaceFormSheet.tsx';
 import { PlaceIcon } from '../components/PlaceIcon.tsx';
 import { TeslaAccountCard } from '../components/TeslaAccount.tsx';
@@ -904,6 +905,8 @@ export function SettingsView({
           </HapticButton>
         </div>
       </Card>
+
+      <HostedAccountCard status={tesla} onChange={onTeslaChange} />
 
       <footer class="app-version">
         <div>Vroom v{__APP_VERSION__} · Tesla vehicles only</div>

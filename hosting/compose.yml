@@ -1,0 +1,123 @@
+# Hosted version of Vroom: one machine, many customers. See docs/HOSTED.md.
+name: vroom-hosted
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  init:
+    image: ghcr.io/iamaurelien/vroom:${VROOM_VERSION:-latest}
+    user: "0:0"
+    command: ["node", "dist/server/install/init.js"]
+    network_mode: none
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      HOSTED_UPSTREAM: host
+    volumes:
+      - ./data:/install
+
+  # Sells, creates and runs every customer's Vroom. Root only to give each one its own user id.
+  host:
+    image: vroom-hosted:${VROOM_VERSION:-latest}
+    build:
+      context: ..
+      dockerfile: hosting/Dockerfile
+      args:
+        VROOM_IMAGE: ghcr.io/iamaurelien/vroom:${VROOM_VERSION:-latest}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    depends_on:
+      init: { condition: service_completed_successfully }
+      mosquitto: { condition: service_started }
+    environment:
+      DOMAIN: ${DOMAIN}
+      TESLA_CLIENT_ID: ${TESLA_CLIENT_ID:?set TESLA_CLIENT_ID in .env}
+      TESLA_CLIENT_SECRET: ${TESLA_CLIENT_SECRET:?set TESLA_CLIENT_SECRET in .env}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      HOSTED_OPERATOR: ${HOSTED_OPERATOR:?set HOSTED_OPERATOR in .env}
+      HOSTED_CONTACT: ${HOSTED_CONTACT:?set HOSTED_CONTACT in .env}
+      HOSTED_PRIVACY_URL: ${HOSTED_PRIVACY_URL:?set HOSTED_PRIVACY_URL in .env}
+      HOSTED_SALES: ${HOSTED_SALES:-closed}
+      HOSTED_PRICE_CENTS: ${HOSTED_PRICE_CENTS:-14900}
+      HOSTED_CURRENCY: ${HOSTED_CURRENCY:-eur}
+      HOSTED_MAX_CARS: ${HOSTED_MAX_CARS:-100}
+      HOSTED_REQUIRE_TERMS: ${HOSTED_REQUIRE_TERMS:-1}
+      MQTT_HOST: mosquitto
+      TESLA_SIGNING_PROXY: https://signer:4443
+      TELEMETRY_CA_FILE: /trust/telemetry-ca.pem
+      NODE_EXTRA_CA_CERTS: /trust/signer-ca.pem
+    volumes:
+      - ./data/hosted:/data
+      - ./data/trust:/trust:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, KILL, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8781/ask').then(()=>process.exit(0),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      start_interval: 1s
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    depends_on:
+      init: { condition: service_completed_successfully }
+    volumes:
+      - ./data/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    logging: *logging
+
+  # Receives every car's data, straight on port 8443.
+  fleet-telemetry:
+    image: tesla/fleet-telemetry:v0.10.2
+    restart: unless-stopped
+    depends_on:
+      init: { condition: service_completed_successfully }
+      mosquitto: { condition: service_started }
+    ports: ["8443:443"]
+    volumes:
+      - ./data/telemetry:/etc/fleet-telemetry:ro
+    logging: *logging
+
+  # Signs streaming configurations. Tesla still checks that the customer's token owns the car.
+  signer:
+    image: tesla/vehicle-command:0.4.1
+    restart: unless-stopped
+    depends_on:
+      init: { condition: service_completed_successfully }
+    command:
+      - -host
+      - 0.0.0.0
+      - -port
+      - "4443"
+      - -cert
+      - /keys/tls.crt
+      - -tls-key
+      - /keys/tls.key
+      - -key-file
+      - /keys/fleet-key.pem
+    volumes:
+      - ./data/signing:/keys:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      init: { condition: service_completed_successfully }
+      host: { condition: service_started }
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./data/config/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/web:/srv:ro
+      - ./data/caddy:/data
+    logging: *logging

@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { ACCOUNT_ROUTES } from '../shared/account.ts';
 import { AUTH_ROUTES } from '../shared/auth-api.ts';
 import { PUSH_ROUTES } from '../shared/notifications.ts';
 import { PLACES_ROUTES } from '../shared/places.ts';
@@ -14,6 +15,7 @@ import type { AuthStore } from './auth/store.ts';
 import type { WebAuthnService } from './auth/webauthn.ts';
 import type { Config } from './config.ts';
 import type { Gazetteer } from './geonames/gazetteer.ts';
+import { type AccountDeps, accountRoutes } from './hosted/routes.ts';
 import { clientIp } from './http/client-ip.ts';
 import { requireJsonMutationFromOrigin, requireJsonPostFromOrigin } from './http/csrf.ts';
 import type { AppEnv } from './http/env.ts';
@@ -61,6 +63,8 @@ export interface AppDeps {
   shares?: ShareStore;
   /** Guided Tesla connection; null or omitted when this install does not manage it. */
   tesla?: TeslaService | null;
+  /** Export and deletion of the owner's data; hosted version only. */
+  account?: Pick<AccountDeps, 'hosted' | 'host'> | null;
   /** Called with the owner's browser time zone when they connect their car. */
   onTimeZone?: (timeZone: string) => void;
   /** Serve the built frontend. False in dev (Vite serves it) and in most tests. */
@@ -149,7 +153,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
 
   app.on(
     'POST',
-    [TESLA_ROUTES.app, TESLA_ROUTES.login, TESLA_ROUTES.callback, TESLA_ROUTES.activate],
+    [TESLA_ROUTES.consent, TESLA_ROUTES.app, TESLA_ROUTES.login, TESLA_ROUTES.callback, TESLA_ROUTES.activate],
     requireJsonPostFromOrigin(config.origin),
   );
   app.on('DELETE', TESLA_ROUTES.root, requireJsonMutationFromOrigin(config.origin, ['DELETE']));
@@ -157,6 +161,12 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     '/',
     teslaRoutes({ tesla: deps.tesla ?? null, ...(deps.onTimeZone ? { onTimeZone: deps.onTimeZone } : {}) }),
   );
+
+  if (deps.account) {
+    app.on('GET', ACCOUNT_ROUTES.export, rateLimit({ name: 'export', windowMs: 60 * 60_000, max: 5, now }));
+    app.on('DELETE', ACCOUNT_ROUTES.root, requireJsonMutationFromOrigin(config.origin, ['DELETE']));
+    app.route('/', accountRoutes({ ...deps.account, dataDir: config.dataDir, tesla: deps.tesla ?? null }));
+  }
 
   app.route('/api', proxyRoutes(deps.upstream, deps.gazetteer));
 

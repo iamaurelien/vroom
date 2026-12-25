@@ -44,6 +44,15 @@ export function teslaRoutes(deps: {
     }
   };
 
+  app.post(TESLA_ROUTES.consent, async (c) => {
+    const parsed = await readJsonBody(c);
+    if (!parsed.ok) return parsed.response;
+    const { vehicle, tesla: teslaNotice, location } = parsed.body;
+    return run(c, () =>
+      tesla.consent({ vehicle: vehicle === true, tesla: teslaNotice === true, location: location === true }),
+    );
+  });
+
   app.post(TESLA_ROUTES.app, async (c) => {
     const parsed = await readJsonBody(c);
     if (!parsed.ok) return parsed.response;

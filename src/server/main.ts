@@ -8,6 +8,9 @@ import { openAuthDatabase, SqliteAuthStore } from './auth/store.ts';
 import { SimpleWebAuthnService } from './auth/webauthn.ts';
 import { type Config, ConfigError, loadConfig } from './config.ts';
 import { loadGazetteerFromFile } from './geonames/gazetteer.ts';
+import { LazyGazetteer } from './geonames/lazy.ts';
+import { FileConsentStore } from './hosted/consent.ts';
+import { connectHost } from './hosted/link.ts';
 import { createLogger } from './logger.ts';
 import { SqlitePlacesStore } from './places/store.ts';
 import { FetchUpstreamClient } from './proxy/upstream.ts';
@@ -44,6 +47,7 @@ function main(): void {
   const pushStore = new SqlitePushStore(db);
   const shares = new SqliteShareStore(openShareDatabase(config.dataDir));
   const pushSender = config.vapid ? new NativeWebPushSender(config.vapid) : null;
+  const host = config.hosted ? connectHost() : null;
   let tesla: TeslaService | null = null;
   if (config.tesla) {
     const { signingProxyUrl, telemetryCaFile, telemetryPort } = config.tesla;
@@ -57,9 +61,17 @@ function main(): void {
       signingProxyUrl,
       telemetryCa: () => readFileSync(telemetryCaFile, 'utf8'),
       telemetryPort,
+      app: config.hosted,
+      consents: config.hosted ? new FileConsentStore(config.dataDir) : null,
+      onVin: (vin) => host?.send({ type: 'vin', vin }),
       now,
     });
     const service = tesla;
+    host?.listen({
+      release: () => service.release(),
+      close: () => service.disconnect(),
+    });
+    host?.send({ type: 'hello', vin: service.vin });
     void service.maintain();
     setInterval(() => void service.maintain(), MAINTENANCE_INTERVAL_MS).unref();
   }
@@ -69,7 +81,9 @@ function main(): void {
     undefined,
     () => tesla?.vin ?? null,
   );
-  const gazetteer = loadGazetteerFromFile(config.geonamesPath, logger);
+  const gazetteer = config.hosted
+    ? new LazyGazetteer(config.geonamesPath)
+    : loadGazetteerFromFile(config.geonamesPath, logger);
 
   const app = createApp({
     config,
@@ -92,6 +106,7 @@ function main(): void {
     gazetteer,
     shares,
     tesla,
+    account: config.hosted && host ? { hosted: config.hosted, host } : null,
     onTimeZone: (timeZone) => {
       if (!process.env.TIME_ZONE) config.timeZone = timeZone;
     },

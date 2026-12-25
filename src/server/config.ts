@@ -59,12 +59,26 @@ export interface Config {
   logLevel: 'debug' | 'info' | 'warn' | 'error';
   /** Guided Tesla connection (all-in-one install). Null when TESLA_SIGNING_PROXY is unset. */
   tesla: { signingProxyUrl: string; telemetryCaFile: string; telemetryPort: number } | null;
+  /** Set when this process is one customer of the hosted version (docs/HOSTED.md). */
+  hosted: HostedConfig | null;
   /** VAPID config for Web Push notifications; null when all three VAPID_* env vars are unset. */
   vapid: VapidConfig | null;
   /** How often the notification rule engine polls the local ingestor (ms, default 60 s). */
   pushPollIntervalMs: number;
   /** Open-Meteo forecast API base URL (called server-side only when a window is open while parked). */
   weatherApiUrl: string;
+}
+
+export interface HostedConfig {
+  /** Tesla app shared by every customer of the host. */
+  clientId: string;
+  clientSecret: string;
+  /** Domain registered with Tesla: serves the public key and receives the cars' streams. */
+  domain: string;
+  /** Who runs the hosted version, named in the owner's consent. */
+  operator: { name: string; contact: string; privacyUrl: string };
+  /** The ingestor's database, for the owner's data export. */
+  historyDb: string;
 }
 
 export class ConfigError extends Error {
@@ -204,6 +218,34 @@ export function loadConfig(env: Env = process.env): Config {
     };
   }
 
+  let hosted: HostedConfig | null = null;
+  const hostedDomain = str(env, 'HOSTED_DOMAIN', '');
+  if (hostedDomain) {
+    hosted = {
+      domain: hostedDomain,
+      clientId: str(env, 'TESLA_CLIENT_ID', ''),
+      clientSecret: str(env, 'TESLA_CLIENT_SECRET', ''),
+      historyDb: str(env, 'HISTORY_DB', ''),
+      operator: {
+        name: str(env, 'HOSTED_OPERATOR', ''),
+        contact: str(env, 'HOSTED_CONTACT', ''),
+        privacyUrl: str(env, 'HOSTED_PRIVACY_URL', ''),
+      },
+    };
+    if (!tesla || !hosted.clientId || !hosted.clientSecret || !hosted.historyDb) {
+      throw new ConfigError(
+        'HOSTED_DOMAIN needs TESLA_SIGNING_PROXY, TESLA_CLIENT_ID, TESLA_CLIENT_SECRET and HISTORY_DB',
+      );
+    }
+    const { name, contact, privacyUrl } = hosted.operator;
+    if (!name || !contact || !privacyUrl.startsWith('https://')) {
+      throw new ConfigError('HOSTED_OPERATOR, HOSTED_CONTACT and an https:// HOSTED_PRIVACY_URL are required');
+    }
+    if (!originUrl.hostname.endsWith(`.${hostedDomain}`)) {
+      throw new ConfigError('ORIGIN must be a subdomain of HOSTED_DOMAIN');
+    }
+  }
+
   const weatherApiUrl = str(env, 'WEATHER_API_URL', 'https://api.open-meteo.com/v1/forecast');
   let weatherUrl: URL;
   try {
@@ -244,6 +286,7 @@ export function loadConfig(env: Env = process.env): Config {
     allowAdditionalPasskeys: bool(env, 'ALLOW_ADDITIONAL_PASSKEYS', true),
     logLevel: logLevel as Config['logLevel'],
     tesla,
+    hosted,
     vapid,
     pushPollIntervalMs: int(env, 'PUSH_POLL_INTERVAL_MS', 60_000, 5_000, 3_600_000),
     weatherApiUrl: weatherUrl.toString(),

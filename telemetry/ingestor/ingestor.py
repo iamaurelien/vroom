@@ -30,6 +30,11 @@ SQLITE_PATH = os.environ.get("SQLITE_PATH", "/data/vehicle.db")
 API_HOST = os.environ.get("API_HOST", "0.0.0.0")
 API_PORT = int(os.environ.get("API_PORT", "8787"))
 EXPECTED_VIN = os.environ.get("EXPECTED_VIN", "5YJ3E1EA7KF000001")
+MQTT_CLIENT_ID = os.environ.get("MQTT_CLIENT_ID", "tesla-ingestor")
+# Shared broker (hosted version): when set, only this car is ever received. Empty means no car yet.
+MQTT_ONLY_VIN = os.environ.get("MQTT_ONLY_VIN")
+# Raw samples older than this are deleted. Trips, routes, charges and stats are kept. 0 keeps everything.
+EVENT_RETENTION_DAYS = int(os.environ.get("EVENT_RETENTION_DAYS", "0"))
 
 # End a trip after this many seconds of speed <= STOP_SPEED_MPH (and/or Park).
 TRIP_IDLE_SECONDS = 180
@@ -1780,6 +1785,8 @@ def on_message(_client: mqtt.Client, _userdata: Any, msg: mqtt.MQTTMessage) -> N
         LOG.debug("ignore topic %s", topic)
         return
     vin = parts[1]
+    if MQTT_ONLY_VIN is not None and vin != MQTT_ONLY_VIN:
+        return
     if EXPECTED_VIN and vin != EXPECTED_VIN and not vin.startswith("UNSET"):
         # Still store unexpected VINs, but log.
         LOG.warning("unexpected vin on topic %s", topic)
@@ -1818,12 +1825,38 @@ def on_connect(client: mqtt.Client, _userdata: Any, _flags: Any, reason_code: An
     rc = reason_code
     if hasattr(reason_code, "value"):
         rc = reason_code.value
-    LOG.info("mqtt connected rc=%s, subscribing %s/#", rc, MQTT_TOPIC_BASE)
-    client.subscribe(f"{MQTT_TOPIC_BASE}/#", qos=1)
+    if MQTT_ONLY_VIN is None:
+        topic = f"{MQTT_TOPIC_BASE}/#"
+    elif re.fullmatch(r"[A-HJ-NPR-Z0-9]{17}", MQTT_ONLY_VIN):
+        topic = f"{MQTT_TOPIC_BASE}/{MQTT_ONLY_VIN}/#"
+    else:
+        LOG.info("mqtt connected rc=%s, no car yet", rc)
+        return
+    LOG.info("mqtt connected rc=%s, subscribing", rc)
+    client.subscribe(topic, qos=1)
+
+
+def purge_old_events(conn: sqlite3.Connection, days: int, now: datetime | None = None) -> int:
+    """Delete raw samples older than `days`. The current month is always kept: /usage counts it."""
+    cutoff = (now or utcnow()) - timedelta(days=max(days, 35))
+    return conn.execute("DELETE FROM telemetry_events WHERE ts < ?", (iso(cutoff),)).rowcount
+
+
+def start_retention() -> None:
+    def _loop() -> None:
+        while True:
+            try:
+                with _db_lock:
+                    purge_old_events(db(), EVENT_RETENTION_DAYS)
+            except Exception:
+                LOG.exception("retention failed")
+            time.sleep(86400)
+
+    threading.Thread(target=_loop, name="retention", daemon=True).start()
 
 
 def start_mqtt() -> mqtt.Client:
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="tesla-ingestor", protocol=mqtt.MQTTv311)
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=MQTT_CLIENT_ID, protocol=mqtt.MQTTv311)
     client.on_connect = on_connect
     client.on_message = on_message
     client.reconnect_delay_set(min_delay=1, max_delay=30)
@@ -2105,6 +2138,8 @@ def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     global _db
     _db = connect_db()
+    if EVENT_RETENTION_DAYS > 0:
+        start_retention()
     start_mqtt()
     server = ThreadingHTTPServer((API_HOST, API_PORT), ApiHandler)
     LOG.info("API listening on %s:%s, sqlite=%s", API_HOST, API_PORT, SQLITE_PATH)

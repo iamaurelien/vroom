@@ -3179,3 +3179,57 @@ body {
     transform: rotate(90deg);
   }
 }
+
+/* Hosted version: consent, and the reminder that location is recorded. */
+.consent {
+  gap: 16px;
+  text-align: left;
+}
+
+.consent-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.consent-item input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+
+.consent-item strong,
+.consent-item .field__hint {
+  display: block;
+}
+
+.consent-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.location-indicator {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.location-indicator::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}

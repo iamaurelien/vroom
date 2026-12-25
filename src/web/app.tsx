@@ -4,6 +4,7 @@ import { APP_NAME, APP_SHORT_NAME, DEFAULT_LOCALE, DEFAULT_TIME_ZONE } from '../
 import type { TeslaStatus } from '../shared/tesla-setup.ts';
 import { apiTeslaStatus, onUnauthenticated } from './api.ts';
 import { getAuthStatus } from './auth.ts';
+import { LocationIndicator } from './components/HostedAccount.tsx';
 import { TabBar } from './components/TabBar.tsx';
 import { TeslaProblemBanner } from './components/TeslaAccount.tsx';
 import { ErrorState, OfflineBanner } from './components/Ui.tsx';
@@ -192,6 +193,7 @@ function AppShell({
       <div class="shell">
         <OfflineBanner />
         <TeslaProblemBanner status={tesla} />
+        <LocationIndicator status={tesla} />
         <main class={isMap ? 'content content--map' : isSettings ? 'content content--settings' : 'content'}>
           {route === ROUTES.car && <LiveView appName={auth.appName} />}
           {route === ROUTES.map && <MapView />}

@@ -23,6 +23,8 @@ export interface InitOptions {
   domain: string;
   /** Fixed address of the dashboard on the compose network. */
   vroomHost: string;
+  /** Address of the host program: writes the Caddyfile of the hosted version (docs/HOSTED.md). */
+  hostedUpstream?: string | undefined;
   /** False in tests and when not running as root. */
   chown?: boolean;
 }
@@ -112,6 +114,34 @@ function caddyfile(domain: string, vroomHost: string): string {
 	handle {
 		reverse_proxy ${vroomHost}:8790
 	}
+}
+`;
+}
+
+/** One certificate per customer address, requested only for addresses the host program knows. */
+function hostedCaddyfile(domain: string, upstream: string): string {
+  return `{
+	on_demand_tls {
+		ask http://${upstream}:8781/ask
+	}
+}
+
+${domain} {
+	handle /.well-known/appspecific/com.tesla.3p.public-key.pem {
+		root * /srv
+		file_server
+	}
+
+	handle {
+		reverse_proxy ${upstream}:8780
+	}
+}
+
+*.${domain} {
+	tls {
+		on_demand
+	}
+	reverse_proxy ${upstream}:8780
 }
 `;
 }
@@ -214,7 +244,9 @@ export async function initInstall(options: InitOptions): Promise<void> {
     file(vapidPath, `VAPID_PUBLIC_KEY=${publicKey}\nVAPID_PRIVATE_KEY=${privateKey}\n`, VROOM_UID, 0o600);
   }
 
-  file(at('config', 'Caddyfile'), caddyfile(domain, vroomHost), 0, 0o644);
+  const { hostedUpstream } = options;
+  const caddy = hostedUpstream ? hostedCaddyfile(domain, hostedUpstream) : caddyfile(domain, vroomHost);
+  file(at('config', 'Caddyfile'), caddy, 0, 0o644);
   file(at('config', 'mosquitto.conf'), MOSQUITTO_CONF, 0, 0o644);
 }
 
@@ -224,6 +256,7 @@ if (import.meta.main) {
       dir: process.env.INSTALL_DIR ?? '/install',
       domain: (process.env.DOMAIN ?? '').trim().toLowerCase(),
       vroomHost: process.env.VROOM_HOST ?? '',
+      hostedUpstream: process.env.HOSTED_UPSTREAM,
     });
     process.stdout.write('Vroom: keys, certificates and configuration are ready.\n');
   } catch (err) {

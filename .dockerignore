@@ -12,3 +12,4 @@ test
 docs
 deploy
 *.log
+hosting/data

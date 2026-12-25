@@ -20,6 +20,8 @@ export interface TeslaState {
   configCheckedAt?: number;
   problem?: 'login' | 'key' | 'renewal' | null;
   timeZone?: string;
+  /** The car's configuration no longer matches the owner's consent and must be sent again. */
+  configStale?: boolean;
 }
 
 export interface TeslaStateStore {
