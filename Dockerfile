@@ -1,5 +1,6 @@
-# Stage 1: build server (tsc) and web PWA (vite)
-FROM node:24-slim AS builder
+# Stage 1: build server (tsc) and web PWA (vite). The output is plain JS, so it is built once,
+# on the build machine's own platform, for every target platform.
+FROM --platform=$BUILDPLATFORM node:24-slim AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./

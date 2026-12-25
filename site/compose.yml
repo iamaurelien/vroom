@@ -1,0 +1,167 @@
+# Vroom, all in one. Downloaded by https://usevroom.app/install.sh, which also writes .env:
+#   DOMAIN=my-car.duckdns.org
+# Then `docker compose up -d` is enough: `init` creates keys, certificates and configs in ./data.
+name: vroom
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  init:
+    image: ghcr.io/iamaurelien/vroom:${VROOM_VERSION:-latest}
+    build: https://github.com/iamaurelien/vroom.git#${VROOM_BUILD_REF:-main}
+    user: "0:0"
+    command: ["node", "dist/server/install/init.js"]
+    network_mode: none
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      VROOM_HOST: ${VROOM_NET:-172.31.87}.10
+    volumes:
+      - ./data:/install
+
+  vroom:
+    image: ghcr.io/iamaurelien/vroom:${VROOM_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      init: { condition: service_completed_successfully }
+      ingestor: { condition: service_started }
+    command: ["node", "--env-file-if-exists=/app/data/vapid.env", "dist/server/main.js"]
+    environment:
+      HOST: ${VROOM_NET:-172.31.87}.10
+      ORIGIN: https://${DOMAIN}
+      TRUSTED_PROXIES: ${VROOM_NET:-172.31.87}.2
+      UPSTREAM_URL: http://${VROOM_NET:-172.31.87}.11:8787
+      TESLA_SIGNING_PROXY: https://signer:4443
+      TELEMETRY_CA_FILE: /trust/telemetry-ca.pem
+      NODE_EXTRA_CA_CERTS: /trust/signer-ca.pem
+      TIME_ZONE: ${TIME_ZONE:-}
+    volumes:
+      - ./data/vroom:/app/data
+      - ./data/trust:/trust:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://'+process.env.HOST+':8790/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      start_interval: 1s
+    networks:
+      default: { ipv4_address: "${VROOM_NET:-172.31.87}.10" }
+
+  ingestor:
+    image: ghcr.io/iamaurelien/vroom-ingestor:${VROOM_VERSION:-latest}
+    build: https://github.com/iamaurelien/vroom.git#${VROOM_BUILD_REF:-main}:telemetry/ingestor
+    restart: unless-stopped
+    user: "1000:1000"
+    depends_on:
+      init: { condition: service_completed_successfully }
+      mosquitto: { condition: service_started }
+    environment:
+      # The car is chosen later, in the app.
+      EXPECTED_VIN: ""
+      SQLITE_PATH: /data/vehicle.db
+    volumes:
+      - ./data/history:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    networks:
+      default: { ipv4_address: "${VROOM_NET:-172.31.87}.11" }
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    depends_on:
+      init: { condition: service_completed_successfully }
+    volumes:
+      - ./data/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    logging: *logging
+
+  # Receives the car's data. The car connects straight to port 8443.
+  fleet-telemetry:
+    image: tesla/fleet-telemetry:v0.10.2
+    restart: unless-stopped
+    depends_on:
+      init: { condition: service_completed_successfully }
+      mosquitto: { condition: service_started }
+    ports: ["8443:443"]
+    volumes:
+      - ./data/telemetry:/etc/fleet-telemetry:ro
+    logging: *logging
+
+  # Signs the streaming configuration with your private key. Not published.
+  signer:
+    image: tesla/vehicle-command:0.4.1
+    restart: unless-stopped
+    depends_on:
+      init: { condition: service_completed_successfully }
+    command:
+      [
+        "-host",
+        "0.0.0.0",
+        "-port",
+        "4443",
+        "-cert",
+        "/keys/tls.crt",
+        "-tls-key",
+        "/keys/tls.key",
+        "-key-file",
+        "/keys/fleet-key.pem",
+      ]
+    volumes:
+      - ./data/signing:/keys:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      init: { condition: service_completed_successfully }
+      vroom: { condition: service_started }
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./data/config/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/web:/srv:ro
+      - ./data/caddy:/data
+    logging: *logging
+    networks:
+      default: { ipv4_address: "${VROOM_NET:-172.31.87}.2" }
+
+  # Keeps a free DuckDNS name pointed at this machine when its address changes.
+  duckdns:
+    image: caddy:2
+    profiles: [duckdns]
+    restart: unless-stopped
+    environment:
+      DUCKDNS_NAME: ${DUCKDNS_NAME:-}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:-}
+    command:
+      - sh
+      - -c
+      - |
+        while :; do
+          wget -qO /dev/null "https://www.duckdns.org/update?domains=$$DUCKDNS_NAME&token=$$DUCKDNS_TOKEN&ip=" || echo "DuckDNS update failed"
+          sleep 300
+        done
+    logging: *logging
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${VROOM_NET:-172.31.87}.0/24
+          # Leaves .2 to .127 for the fixed addresses above.
+          ip_range: ${VROOM_NET:-172.31.87}.128/25

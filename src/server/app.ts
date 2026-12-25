@@ -4,6 +4,7 @@ import { PUSH_ROUTES } from '../shared/notifications.ts';
 import { PLACES_ROUTES } from '../shared/places.ts';
 import { SETTINGS_ROUTES } from '../shared/settings.ts';
 import { SHARE_ROUTES } from '../shared/share-api.ts';
+import { TESLA_ROUTES } from '../shared/tesla-setup.ts';
 import type { ChallengeStore } from './auth/challenges.ts';
 import { requireSession } from './auth/middleware.ts';
 import { authRoutes } from './auth/routes.ts';
@@ -32,6 +33,8 @@ import { settingsRoutes } from './settings/routes.ts';
 import type { SettingsStore } from './settings/store.ts';
 import { ownerShareRoutes, publicShareRoutes } from './share/routes.ts';
 import type { ShareStore } from './share/store.ts';
+import { teslaRoutes } from './tesla/routes.ts';
+import type { TeslaService } from './tesla/service.ts';
 import { APP_VERSION } from './version.ts';
 
 /** Everything the app needs, injected so tests can pass fakes (in-memory store, fake upstream, fixed clock). */
@@ -56,6 +59,10 @@ export interface AppDeps {
   gazetteer?: Gazetteer;
   /** Live trip sharing store; optional so older test harnesses keep compiling, main.ts always provides it. */
   shares?: ShareStore;
+  /** Guided Tesla connection; null or omitted when this install does not manage it. */
+  tesla?: TeslaService | null;
+  /** Called with the owner's browser time zone when they connect their car. */
+  onTimeZone?: (timeZone: string) => void;
   /** Serve the built frontend. False in dev (Vite serves it) and in most tests. */
   serveStatic: boolean;
   /** Optional clock override for tests. */
@@ -139,6 +146,17 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     app.use('/share/*', rateLimit({ name: 'share-public', windowMs: 60_000, max: 120, now }));
     app.route('/share', publicShareRoutes(shareDeps));
   }
+
+  app.on(
+    'POST',
+    [TESLA_ROUTES.app, TESLA_ROUTES.login, TESLA_ROUTES.callback, TESLA_ROUTES.activate],
+    requireJsonPostFromOrigin(config.origin),
+  );
+  app.on('DELETE', TESLA_ROUTES.root, requireJsonMutationFromOrigin(config.origin, ['DELETE']));
+  app.route(
+    '/',
+    teslaRoutes({ tesla: deps.tesla ?? null, ...(deps.onTimeZone ? { onTimeZone: deps.onTimeZone } : {}) }),
+  );
 
   app.route('/api', proxyRoutes(deps.upstream, deps.gazetteer));
 

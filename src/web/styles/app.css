@@ -2046,6 +2046,85 @@ body {
   color: var(--text);
 }
 
+/* Connect your Tesla */
+.connect {
+  justify-content: safe center;
+}
+
+.connect-step {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.connect-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.connect-values,
+.connect-field {
+  width: 100%;
+  max-width: 360px;
+}
+
+.connect-values {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.connect-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.connect-row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.connect-row input {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+.connect-facts {
+  margin: 0;
+}
+
+.connect-facts dt {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.connect-facts dd {
+  margin: 2px 0 10px;
+}
+
+.connect-pair {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.connect-hint {
+  max-width: 320px;
+}
+
+.tesla-banner {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  font-family: inherit;
+  cursor: pointer;
+}
+
 /* Share this trip */
 .share-form {
   display: flex;

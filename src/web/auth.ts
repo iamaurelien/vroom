@@ -106,6 +106,11 @@ export async function requestSetupCode(): Promise<SetupRequestResponse> {
   return postJson<SetupRequestResponse>(AUTH_ROUTES.setupRequest, {});
 }
 
+/** Redeems the installer's one-time link: the request comes back already approved. */
+export async function redeemSetupLink(token: string): Promise<SetupRequestResponse> {
+  return postJson<SetupRequestResponse>(AUTH_ROUTES.setupLink, { token });
+}
+
 /** Polls the state of the current browser's reverse-pairing request. */
 export async function pollSetupStatus(): Promise<SetupStatusResponse> {
   return postJson<SetupStatusResponse>(AUTH_ROUTES.setupStatus, {});

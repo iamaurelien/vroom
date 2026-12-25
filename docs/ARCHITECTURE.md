@@ -213,6 +213,10 @@ _(Changelog: replaced the earlier bearer-URL setup-token flow so no secret ever 
 
 After the first passkey, `/auth/setup/*` and `/auth/register/*` return `403 registration_closed` except for a logged-in owner adding a backup passkey (`ALLOW_ADDITIONAL_PASSKEYS=true`, default). `reset-passkeys --confirm` deletes all passkeys, sessions (FK cascade), and pending setup requests, reopening reverse pairing. Shell access to the server is the root of trust for recovery.
 
+#### One-time setup link
+
+`cli setup-link` (run by the installer) prints `ORIGIN/setup#link=<256-bit token>`. The browser posts the token to `POST /auth/setup/link`, which creates an already approved pairing request for that browser. Only the token's hash is stored (`setup-link.json`, mode 600), it lasts one hour, it is refused once a passkey exists, and the fragment never reaches a server log. Holding the link is equivalent to running `approve-setup`.
+
 ### 5.3 Login
 
 `POST /auth/login/options` → options with empty `allowCredentials` (usernameless), challenge stored under a random flow id in an HttpOnly cookie (`__Host-tflow`, Max-Age 120). The server-side challenge TTL is 120 s: above the 60 s ceremony timeout advertised to the browser, so a flow id is useless soon after the ceremony would have ended. The browser calls `startAuthentication`; `POST /auth/login/verify` takes the challenge, looks up the passkey by `response.id` (unknown → 400 `unknown_credential`), verifies with `requireUserVerification: true`, stores the new sign counter and `last_used_at`, and creates a session. Counter rule (handled by simplewebauthn): if both stored and received counters are non-zero and received ≤ stored, reject (cloned authenticator). Apple passkeys always report 0, which is accepted.
@@ -287,6 +291,15 @@ Assets: the car's location history and live position (privacy), the ability to r
 | Accidental public bind                                        | `config.ts` rejects wildcards and any `HOST` that is not loopback/private unless `ALLOW_PUBLIC_BIND=1`; docs bind to loopback or the docker bridge IP only                                                                                                                                                                                         |
 
 Out of scope: a compromised server host or root user (they own the ingestor DB anyway), a compromised upstream ingestor (trusted local process), DDoS.
+
+### Tesla connection (all-in-one install)
+
+Enabled by `TESLA_SIGNING_PROXY`; `/api/tesla/*` requires a session, plus the JSON/Origin guard for changes.
+
+- `data/vroom/tesla.json` (mode 600) holds the Tesla client secret and the owner's tokens in clear: the server needs them unattended, so encrypting them with a key on the same disk would protect nothing. No response ever contains them.
+- Requested scopes are read-only (`vehicle_device_data vehicle_location`), so stolen tokens cannot send commands.
+- The private key trusted by the car is readable only by the `signer` container (Tesla's `tesla-http-proxy`), which is not published. The dashboard asks it to sign over TLS with a private CA.
+- The OAuth `state` is single use, lives 15 minutes in memory, and is redeemed by a same-origin POST from a signed-in session, not by the redirect itself.
 
 ## 7. Auth store data model
 

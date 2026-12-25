@@ -8,6 +8,7 @@ export const AUTH_ROUTES = {
   status: '/auth/status', // GET
   setupRequest: '/auth/setup/request', // POST
   setupStatus: '/auth/setup/status', // POST
+  setupLink: '/auth/setup/link', // POST, one-time link printed by the installer
   registerOptions: '/auth/register/options', // POST
   registerVerify: '/auth/register/verify', // POST
   loginOptions: '/auth/login/options', // POST

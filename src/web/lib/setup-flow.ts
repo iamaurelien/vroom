@@ -1,5 +1,12 @@
 import type { SetupRequestResponse, SetupStatusResponse } from '../../shared/auth-api.ts';
-import { AuthClientError, formatAuthError, pollSetupStatus, registerPasskey, requestSetupCode } from '../auth.ts';
+import {
+  AuthClientError,
+  formatAuthError,
+  pollSetupStatus,
+  redeemSetupLink,
+  registerPasskey,
+  requestSetupCode,
+} from '../auth.ts';
 
 export const SETUP_POLL_INTERVAL_MS = 2000;
 
@@ -11,6 +18,8 @@ export type SetupFlowState =
   | { phase: 'error'; message: string };
 
 export interface SetupFlowDeps {
+  /** Set when the page was opened from the installer's one-time link. */
+  redeemLink?: () => Promise<SetupRequestResponse>;
   requestCode: () => Promise<SetupRequestResponse>;
   pollStatus: () => Promise<SetupStatusResponse>;
   register: () => Promise<void>;
@@ -89,6 +98,17 @@ export function createSetupFlow(deps: SetupFlowDeps): SetupFlowController {
     const gen = generation;
     clearTimer();
     emit({ phase: 'loading' });
+    if (deps.redeemLink) {
+      try {
+        const res = await deps.redeemLink();
+        if (disposed || gen !== generation) return;
+        emit({ phase: 'approved', code: res.code, expiresAt: res.expiresAt, busy: false, error: null });
+        return;
+      } catch {
+        // Expired or already used link: fall back to a code.
+        if (disposed || gen !== generation) return;
+      }
+    }
     try {
       const res = await deps.requestCode();
       if (disposed || gen !== generation) return;
@@ -130,8 +150,10 @@ export function createSetupFlow(deps: SetupFlowDeps): SetupFlowController {
 export function createBrowserSetupFlow(
   onState: (state: SetupFlowState) => void,
   onSuccess: () => void,
+  linkToken: string | null = null,
 ): SetupFlowController {
   return createSetupFlow({
+    ...(linkToken ? { redeemLink: () => redeemSetupLink(linkToken) } : {}),
     requestCode: requestSetupCode,
     pollStatus: pollSetupStatus,
     register: registerPasskey,

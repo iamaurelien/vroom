@@ -16,6 +16,8 @@ export const SPA_ROUTES = [
   '/settings',
   '/login',
   '/setup',
+  '/connect',
+  '/tesla/callback',
 ] as const;
 
 const NO_CACHE_FILES = new Set(['/sw.js', '/index.html', '/manifest.webmanifest']);
