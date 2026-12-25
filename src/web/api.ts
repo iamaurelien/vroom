@@ -27,6 +27,14 @@ import {
   type ShareListResponse,
   type ShareMeta,
 } from '../shared/share-api.ts';
+import {
+  TESLA_ROUTES,
+  type TeslaActivateRequest,
+  type TeslaAppRequest,
+  type TeslaCallbackRequest,
+  type TeslaStatus,
+  type TeslaVehicle,
+} from '../shared/tesla-setup.ts';
 import type { TripRoute, UpstreamEndpoint, UpstreamQuery, UpstreamResponseMap } from '../shared/upstream-types.ts';
 
 export class UnauthenticatedError extends Error {
@@ -319,3 +327,31 @@ export async function apiRevokeShare(id: string): Promise<void> {
     throw new ApiError(res.status, `DELETE ${SHARE_ROUTES.item(id)} -> ${res.status}`, await readErrorReason(res));
   }
 }
+
+async function teslaRequest<T>(method: 'GET' | 'POST' | 'DELETE', url: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }) },
+    ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}),
+  });
+  if (res.status === 401) handleUnauthorized();
+  if (!res.ok) {
+    const err = await readErrorBody(res);
+    throw new ApiError(res.status, `${method} ${url} -> ${res.status}`, err.reason, err.code);
+  }
+  return (await res.json()) as T;
+}
+
+/** Guided Tesla connection. Every call answers with the up-to-date status unless noted. */
+export const apiTeslaStatus = () => teslaRequest<TeslaStatus>('GET', TESLA_ROUTES.root);
+export const apiTeslaSaveApp = (req: TeslaAppRequest) => teslaRequest<TeslaStatus>('POST', TESLA_ROUTES.app, req);
+export const apiTeslaCallback = (req: TeslaCallbackRequest) =>
+  teslaRequest<TeslaStatus>('POST', TESLA_ROUTES.callback, req);
+export const apiTeslaActivate = (req: TeslaActivateRequest) =>
+  teslaRequest<TeslaStatus>('POST', TESLA_ROUTES.activate, req);
+export const apiTeslaDisconnect = () => teslaRequest<TeslaStatus>('DELETE', TESLA_ROUTES.root);
+/** Tesla sign-in URL to send the browser to. */
+export const apiTeslaLogin = async () => (await teslaRequest<{ url: string }>('POST', TESLA_ROUTES.login)).url;
+export const apiTeslaVehicles = async () =>
+  (await teslaRequest<{ vehicles: TeslaVehicle[] }>('GET', TESLA_ROUTES.vehicles)).vehicles;

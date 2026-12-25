@@ -15,6 +15,9 @@ export const ROUTES = {
   settings: '/settings',
   login: '/login',
   setup: '/setup',
+  connect: '/connect',
+  /** Where Tesla sends the browser back after sign-in. */
+  teslaCallback: '/tesla/callback',
 } as const;
 export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];
 

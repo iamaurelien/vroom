@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { AuthStatus } from '../shared/auth-api.ts';
 import { APP_NAME, APP_SHORT_NAME, DEFAULT_LOCALE, DEFAULT_TIME_ZONE } from '../shared/brand.ts';
-import { onUnauthenticated } from './api.ts';
+import type { TeslaStatus } from '../shared/tesla-setup.ts';
+import { apiTeslaStatus, onUnauthenticated } from './api.ts';
 import { getAuthStatus } from './auth.ts';
 import { TabBar } from './components/TabBar.tsx';
+import { TeslaProblemBanner } from './components/TeslaAccount.tsx';
 import { ErrorState, OfflineBanner } from './components/Ui.tsx';
 import { I18nProvider, useT } from './lib/i18n.tsx';
 import { SettingsProvider } from './lib/settings-context.tsx';
 import { navigate, ROUTES, useRoute } from './router.ts';
 import { ChargesView } from './views/Charges.tsx';
+import { ConnectView } from './views/Connect.tsx';
 import { LiveView } from './views/Live.tsx';
 import { LoginView } from './views/Login.tsx';
 import { MapView } from './views/Map.tsx';
@@ -108,6 +111,27 @@ function AppShell({
 }) {
   const route = useRoute();
   const t = useT();
+  const [tesla, setTesla] = useState<TeslaStatus | null>(null);
+  const isConnect = route === ROUTES.connect || route === ROUTES.teslaCallback;
+
+  const authenticated = auth?.authenticated === true;
+  const loadTesla = useCallback(async () => {
+    setTesla(await apiTeslaStatus());
+  }, []);
+  // Reloaded when the owner leaves the connection screen, so the banner and Settings follow.
+  useEffect(() => {
+    if (!authenticated || isConnect) return;
+    // Best effort: without it the app simply shows no connection state.
+    loadTesla().catch(() => {});
+  }, [authenticated, isConnect, loadTesla]);
+
+  // A new install has nothing to show yet: go straight to the connection, once per visit.
+  const offered = useRef(false);
+  useEffect(() => {
+    if (offered.current || !tesla?.enabled) return;
+    offered.current = true;
+    if (tesla.step !== 'done' && !tesla.problem && route === ROUTES.car) navigate(ROUTES.connect, true);
+  }, [tesla, route]);
 
   if (bootError && !auth) {
     return (
@@ -149,6 +173,15 @@ function AppShell({
     );
   }
 
+  if (isConnect) {
+    return (
+      <div class="shell">
+        <OfflineBanner />
+        <ConnectView />
+      </div>
+    );
+  }
+
   const isMap = route === ROUTES.map;
   const isSettings = route === ROUTES.settings;
   const isCharging = route === ROUTES.charging || route === ROUTES.charges;
@@ -158,13 +191,14 @@ function AppShell({
     <SettingsProvider authenticated={auth.authenticated}>
       <div class="shell">
         <OfflineBanner />
+        <TeslaProblemBanner status={tesla} />
         <main class={isMap ? 'content content--map' : isSettings ? 'content content--settings' : 'content'}>
           {route === ROUTES.car && <LiveView appName={auth.appName} />}
           {route === ROUTES.map && <MapView />}
           {isActivity && <TripsView route={route} />}
           {isCharging && <ChargesView />}
           {route === ROUTES.stats && <StatsView />}
-          {isSettings && <SettingsView authStatus={auth} onLogout={onLogout} />}
+          {isSettings && <SettingsView authStatus={auth} tesla={tesla} onTeslaChange={loadTesla} onLogout={onLogout} />}
         </main>
         {!isSettings && <TabBar route={route} />}
       </div>

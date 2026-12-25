@@ -7,10 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-25
+
 ### Added
 
 - Share a trip in progress: from the Car screen, the owner can create a public live-tracking link (position, battery, speed, destination and ETA) with a chosen lifetime ("when this trip ends", 1 hour to 7 days) and location precision (exact, rounded ~1 km, city only), then revoke it anytime. Tokens are stored hashed, viewers need no account, and the public page only ever receives a minimal precision-rounded view with no VIN or odometer. See `docs/share-live-tracking.md`.
 - Public product site at [usevroom.app](https://usevroom.app).
+- One-command install and update: `curl -fsSL https://usevroom.app/install.sh | sh`. It asks for a web address and generates every key, certificate and config file. Existing installs keep working as they are.
+- "Connect my Tesla" in the app: creates the Tesla partner registration, signs in with Tesla, checks the virtual key and starts the stream, without a terminal.
+- The Tesla connection renews itself: refresh token used weekly, yearly streaming configuration renewed two months ahead, and put back if Tesla removed it. The app says so when it needs you.
+- One-time setup link for the first passkey (`cli setup-link`).
+- Docker images for amd64 and arm64, published with each release.
 
 ### Fixed
 
@@ -195,7 +202,8 @@ First public release of Vroom, a self-hosted dashboard for Tesla vehicles only. 
 - Passkey sign-in (Face ID) for a single owner.
 - An installable app you host yourself.
 
-[Unreleased]: https://github.com/iamaurelien/vroom/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/iamaurelien/vroom/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/iamaurelien/vroom/releases/tag/v0.10.0
 [0.9.2]: https://github.com/iamaurelien/vroom/releases/tag/v0.9.2
 [0.9.1]: https://github.com/iamaurelien/vroom/releases/tag/v0.9.1
 [0.9.0]: https://github.com/iamaurelien/vroom/releases/tag/v0.9.0

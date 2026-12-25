@@ -643,6 +643,8 @@ describe('Safari reflected boolean `switch` regression tests (Preact render)', (
             locale: 'en-GB',
             timeZone: 'Europe/Madrid',
           },
+          tesla: null,
+          onTeslaChange: async () => {},
           onLogout: () => {},
         }),
         env.container as unknown as Element,

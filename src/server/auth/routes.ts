@@ -9,6 +9,7 @@ import { CHALLENGE_TTL_MS, type ChallengeStore, FLOW_COOKIE_DEV, FLOW_COOKIE_SEC
 import { hashesEqual, hashSecret } from './crypto.ts';
 import { clearSessionCookie, type SessionCookieConfig, setSessionCookie } from './middleware.ts';
 import { type SessionManager, sessionCookieName } from './sessions.ts';
+import { clearSetupLink, verifySetupLink } from './setup-link.ts';
 import { SETUP_COOKIE_MAX_AGE_SEC, type SetupPairingService, setupCookieName } from './setup-pairing.ts';
 import type { AuthStore } from './store.ts';
 import type { WebAuthnService } from './webauthn.ts';
@@ -141,6 +142,29 @@ export function authRoutes(deps: AuthRouteDeps): Hono<AppEnv> {
     return c.json({ code: result.code, expiresAt: result.expiresAt });
   });
 
+  app.post(AUTH_ROUTES.setupLink, async (c) => {
+    const parsed = await readJsonBody(c);
+    if (!parsed.ok) return parsed.response;
+    if (store.countPasskeys() > 0) return c.json({ error: 'registration_closed' }, 403);
+    const token = parsed.body.token;
+    if (typeof token !== 'string' || !verifySetupLink(config.dataDir, token, nowFn())) {
+      return c.json({ error: 'setup_not_approved' }, 403);
+    }
+    const result = setupPairing.request({
+      clientIp: c.get('clientIp'),
+      userAgent: c.req.header('user-agent'),
+      existingSecret: getCookie(c, setupCookieName(config.cookieSecure)),
+    });
+    if (result.status !== 'ok') {
+      const closed = result.status === 'already_registered';
+      return c.json({ error: closed ? 'registration_closed' : 'capacity_reached' }, closed ? 403 : 429);
+    }
+    const approved = setupPairing.approve(result.code);
+    if (approved.status !== 'ok') return c.json({ error: 'setup_not_approved' }, 403);
+    setSetupCookie(c, config.cookieSecure, result.secret);
+    return c.json({ code: result.code, expiresAt: approved.expiresAt });
+  });
+
   app.post(AUTH_ROUTES.setupStatus, async (c) => {
     const parsed = await readJsonBody(c);
     if (!parsed.ok) return parsed.response;
@@ -253,6 +277,7 @@ export function authRoutes(deps: AuthRouteDeps): Hono<AppEnv> {
         return c.json({ error: 'setup_not_approved' }, 403);
       }
       clearSetupCookie(c, config.cookieSecure);
+      clearSetupLink(config.dataDir);
       const created = sessions.create(passkey.id, ua ?? null);
       setSessionCookie(c, cookieCfg, created.cookieValue);
       return c.json({ ok: true });

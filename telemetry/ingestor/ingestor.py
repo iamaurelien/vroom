@@ -1850,7 +1850,8 @@ class ApiHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt: str, *args: Any) -> None:
-        LOG.info("api " + fmt, *args)
+        # Without the query string, which can carry the VIN.
+        LOG.info("api %s", re.sub(r"\?\S*", "", fmt % args))
 
     def _send(self, code: int, body: Any) -> None:
         data = json.dumps(body, ensure_ascii=False, default=str).encode("utf-8")

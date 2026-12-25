@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { MemoryChallengeStore } from './auth/challenges.ts';
@@ -16,6 +17,8 @@ import { OpenMeteoClient } from './push/weather.ts';
 import { NativeWebPushSender } from './push/webpush.ts';
 import { SqliteSettingsStore } from './settings/store.ts';
 import { openShareDatabase, SqliteShareStore } from './share/store.ts';
+import { MAINTENANCE_INTERVAL_MS, TeslaService } from './tesla/service.ts';
+import { FileTeslaStateStore } from './tesla/store.ts';
 
 function main(): void {
   let config: Config;
@@ -41,7 +44,31 @@ function main(): void {
   const pushStore = new SqlitePushStore(db);
   const shares = new SqliteShareStore(openShareDatabase(config.dataDir));
   const pushSender = config.vapid ? new NativeWebPushSender(config.vapid) : null;
-  const upstream = new FetchUpstreamClient(config.upstreamUrl, config.upstreamTimeoutMs);
+  let tesla: TeslaService | null = null;
+  if (config.tesla) {
+    const { signingProxyUrl, telemetryCaFile, telemetryPort } = config.tesla;
+    const teslaStore = new FileTeslaStateStore(config.dataDir);
+    const savedTimeZone = teslaStore.read().timeZone;
+    if (savedTimeZone && !process.env.TIME_ZONE) config.timeZone = savedTimeZone;
+    tesla = new TeslaService({
+      store: teslaStore,
+      logger,
+      origin: config.origin,
+      signingProxyUrl,
+      telemetryCa: () => readFileSync(telemetryCaFile, 'utf8'),
+      telemetryPort,
+      now,
+    });
+    const service = tesla;
+    void service.maintain();
+    setInterval(() => void service.maintain(), MAINTENANCE_INTERVAL_MS).unref();
+  }
+  const upstream = new FetchUpstreamClient(
+    config.upstreamUrl,
+    config.upstreamTimeoutMs,
+    undefined,
+    () => tesla?.vin ?? null,
+  );
   const gazetteer = loadGazetteerFromFile(config.geonamesPath, logger);
 
   const app = createApp({
@@ -64,6 +91,10 @@ function main(): void {
     upstream,
     gazetteer,
     shares,
+    tesla,
+    onTimeZone: (timeZone) => {
+      if (!process.env.TIME_ZONE) config.timeZone = timeZone;
+    },
     serveStatic: config.serveStatic,
   });
 
@@ -76,7 +107,10 @@ function main(): void {
       sender: pushSender,
       weather: new OpenMeteoClient({ baseUrl: config.weatherApiUrl, now }),
       logger,
-      timeZone: config.timeZone,
+      // Read on each use: the guided Tesla setup can set it while the server runs.
+      get timeZone() {
+        return config.timeZone;
+      },
       pollIntervalMs: config.pushPollIntervalMs,
       now,
     });

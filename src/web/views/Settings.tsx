@@ -12,11 +12,13 @@ import {
 import { findHomePlace, MAX_PLACES, type Place, placeDisplayName } from '../../shared/places.ts';
 import { CURRENCY_PATTERN, DEFAULT_TIRE_LOW_PRESSURE_BAR, type SettingsPatch } from '../../shared/settings.ts';
 import { parseLatest } from '../../shared/signals.ts';
+import type { TeslaStatus } from '../../shared/tesla-setup.ts';
 import { ApiError, apiGet, apiGetPushStatus, apiSendTestPush } from '../api.ts';
 import { formatAuthError, logout, registerPasskey } from '../auth.ts';
 import { HapticButton } from '../components/Haptic.tsx';
 import { type PlaceFormMode, PlaceFormSheet } from '../components/PlaceFormSheet.tsx';
 import { PlaceIcon } from '../components/PlaceIcon.tsx';
+import { TeslaAccountCard } from '../components/TeslaAccount.tsx';
 import { Badge, type BadgeTone, Card, ChevronRight } from '../components/Ui.tsx';
 import { getTimeZone } from '../lib/format.ts';
 import { NATIVE_SWITCH_PROPS, setHapticsEnabled, triggerHaptic } from '../lib/haptics.ts';
@@ -76,7 +78,17 @@ function pushStatusBadge(
   return { label: translate('settings.pushOffDevice'), tone: 'neutral' };
 }
 
-export function SettingsView({ authStatus, onLogout }: { authStatus: AuthStatus; onLogout: () => void }) {
+export function SettingsView({
+  authStatus,
+  tesla,
+  onTeslaChange,
+  onLogout,
+}: {
+  authStatus: AuthStatus;
+  tesla: TeslaStatus | null;
+  onTeslaChange: () => Promise<void>;
+  onLogout: () => void;
+}) {
   const { t, setPref } = useI18n();
   const { settings, places, loaded, saveSettings } = useSettings();
   const notificationsRef = useRef<HTMLDivElement | null>(null);
@@ -448,6 +460,8 @@ export function SettingsView({ authStatus, onLogout }: { authStatus: AuthStatus;
           void handleSave();
         }}
       >
+        <TeslaAccountCard status={tesla} onChange={onTeslaChange} />
+
         <Card title={t('settings.language')}>
           <div class="stack-sm">
             <p class="field__hint">{t('settings.languageHint')}</p>

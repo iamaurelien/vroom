@@ -57,6 +57,8 @@ export interface Config {
   /** Let a logged-in owner register a backup passkey. */
   allowAdditionalPasskeys: boolean;
   logLevel: 'debug' | 'info' | 'warn' | 'error';
+  /** Guided Tesla connection (all-in-one install). Null when TESLA_SIGNING_PROXY is unset. */
+  tesla: { signingProxyUrl: string; telemetryCaFile: string; telemetryPort: number } | null;
   /** VAPID config for Web Push notifications; null when all three VAPID_* env vars are unset. */
   vapid: VapidConfig | null;
   /** How often the notification rule engine polls the local ingestor (ms, default 60 s). */
@@ -168,7 +170,8 @@ export function loadConfig(env: Env = process.env): Config {
   // Web Push (VAPID): optional. All three unset -> disabled gracefully; partial/invalid -> ConfigError.
   const vapidPublicKey = str(env, 'VAPID_PUBLIC_KEY', '');
   const vapidPrivateKey = str(env, 'VAPID_PRIVATE_KEY', '');
-  const vapidSubject = str(env, 'VAPID_SUBJECT', '');
+  // The key pair alone is enough on a public HTTPS origin, which is itself a valid subject.
+  const vapidSubject = str(env, 'VAPID_SUBJECT', vapidPublicKey && !isLocalOrigin ? origin : '');
   let vapid: VapidConfig | null = null;
   if (vapidPublicKey || vapidPrivateKey || vapidSubject) {
     if (!vapidPublicKey || !vapidPrivateKey || !vapidSubject) {
@@ -183,6 +186,22 @@ export function loadConfig(env: Env = process.env): Config {
       throw new ConfigError('VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are invalid or do not form a P-256 keypair');
     }
     vapid = { publicKey: vapidPublicKey, privateKey: vapidPrivateKey, subject: vapidSubject };
+  }
+
+  const signingProxy = str(env, 'TESLA_SIGNING_PROXY', '');
+  let tesla: Config['tesla'] = null;
+  if (signingProxy) {
+    // Tesla access tokens go through this proxy, so it must be HTTPS.
+    if (!URL.canParse(signingProxy) || new URL(signingProxy).protocol !== 'https:') {
+      throw new ConfigError('TESLA_SIGNING_PROXY must be an https:// URL');
+    }
+    const telemetryCaFile = str(env, 'TELEMETRY_CA_FILE', '');
+    if (!telemetryCaFile) throw new ConfigError('TELEMETRY_CA_FILE is required with TESLA_SIGNING_PROXY');
+    tesla = {
+      signingProxyUrl: signingProxy.replace(/\/+$/, ''),
+      telemetryCaFile,
+      telemetryPort: int(env, 'TELEMETRY_PORT', 8443, 1, 65535),
+    };
   }
 
   const weatherApiUrl = str(env, 'WEATHER_API_URL', 'https://api.open-meteo.com/v1/forecast');
@@ -224,6 +243,7 @@ export function loadConfig(env: Env = process.env): Config {
     sessionRenewAfterHours: int(env, 'SESSION_RENEW_AFTER_HOURS', 24, 1, 24 * 30),
     allowAdditionalPasskeys: bool(env, 'ALLOW_ADDITIONAL_PASSKEYS', true),
     logLevel: logLevel as Config['logLevel'],
+    tesla,
     vapid,
     pushPollIntervalMs: int(env, 'PUSH_POLL_INTERVAL_MS', 60_000, 5_000, 3_600_000),
     weatherApiUrl: weatherUrl.toString(),

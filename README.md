@@ -56,7 +56,25 @@ Vroom is released under the [PolyForm Noncommercial License 1.0.0](LICENSE) (see
 
 City and village labels come from [GeoNames](https://www.geonames.org/) (`cities500`), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Lookups run fully offline on your Vroom server against a bundled SQLite gazetteer, so coordinates never leave the server.
 
-## Requirements
+## Install
+
+On a Linux machine that stays on (small VPS, NAS, Raspberry Pi 64-bit):
+
+```sh
+curl -fsSL https://usevroom.app/install.sh | sh
+```
+
+It installs everything in `~/vroom` and prints a link. Open it and follow the three steps to connect your car. Run the same command again to update.
+
+Tesla itself requires:
+
+- a Tesla account with two-factor authentication, and [an app of your own](https://developer.tesla.com/) with a payment method (Tesla credits $10 a month)
+- a web address for the machine, for example a free [DuckDNS](https://www.duckdns.org) name
+- ports 80, 443 and 8443 open to the internet, because the car connects directly to your machine
+
+Details, backup and manual setup: [docs/INSTALL.md](docs/INSTALL.md).
+
+## Development requirements
 
 - **Node 24** (native TypeScript execution in dev, built-in `node:sqlite`)
 - A hostname with HTTPS if you want to use passkeys on a phone (WebAuthn)
@@ -86,7 +104,9 @@ echo <CODE> | npm run approve-setup -- -
 
 3. Return to the browser and confirm the passkey (valid 5 minutes after approval). To test empty trip/charge states, run `MOCK_EMPTY=1 npm run dev:mock`.
 
-## Following a real Tesla
+## Following a real Tesla: manual setup
+
+The [installer](#install) does all of this for you. This is for people who already run their own reverse proxy or want each part under their control.
 
 The dashboard talks to a **read-only** HTTP API (`UPSTREAM_URL`, default `http://127.0.0.1:8787`) with the routes `/latest`, `/trips`, `/trips/<id>/route`, `/charges`, `/parking`, `/sentry`, `/alerts`, `/battery`, `/events`, `/stats`, `/usage` and `/health`. This repository also includes a sanitized **telemetry** stack under [`telemetry/`](telemetry/) (official `tesla/fleet-telemetry`, Mosquitto, a Python ingestor, Caddy templates, and helper scripts).
 
@@ -101,7 +121,7 @@ End-to-end you will need, at minimum:
 7. The telemetry stack, plus a signed `fleet_telemetry_config` (valid about one year)
 8. This dashboard behind the same HTTPS hostname, without breaking the public-key route
 
-See [docs/DEPLOY.md](docs/DEPLOY.md) and [telemetry/README.md](telemetry/README.md). A guided onboarding flow is planned later; several of those steps (Tesla’s review, payment, pairing in the Tesla app, Face ID) will always need to be done by you.
+See [docs/DEPLOY.md](docs/DEPLOY.md) and [telemetry/README.md](telemetry/README.md).
 
 ## Scripts
 
@@ -145,6 +165,7 @@ Architecture and threat model: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Documentation
 
+- [docs/INSTALL.md](docs/INSTALL.md) — one-command install: requirements, update, backup, troubleshooting
 - [docs/DESIGN.md](docs/DESIGN.md) — UI/UX design system, IA, motion and haptics
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — architecture and threat model
 - [docs/DEPLOY.md](docs/DEPLOY.md) — production deploy (Docker, systemd, Caddy)

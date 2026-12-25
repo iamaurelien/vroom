@@ -26,8 +26,16 @@ export class FetchUpstreamClient implements UpstreamClient {
   readonly #baseUrl: string;
   readonly #timeoutMs: number;
   readonly #maxBytes: number;
+  readonly #defaultVin: () => string | null;
 
-  constructor(baseUrl: string, timeoutMs: number, maxBytes = MAX_RESPONSE_BYTES) {
+  /** `defaultVin`: the car chosen in the app, when the ingestor was started without EXPECTED_VIN. */
+  constructor(
+    baseUrl: string,
+    timeoutMs: number,
+    maxBytes = MAX_RESPONSE_BYTES,
+    defaultVin: () => string | null = () => null,
+  ) {
+    this.#defaultVin = defaultVin;
     this.#baseUrl = baseUrl.replace(/\/+$/, '');
     this.#timeoutMs = timeoutMs;
     this.#maxBytes = maxBytes;
@@ -35,7 +43,8 @@ export class FetchUpstreamClient implements UpstreamClient {
 
   async get(endpoint: UpstreamEndpoint, query: UpstreamQuery): Promise<UpstreamResult> {
     const params = new URLSearchParams();
-    if (query.vin !== undefined) params.set('vin', query.vin);
+    const vin = query.vin ?? this.#defaultVin();
+    if (vin) params.set('vin', vin);
     if (query.limit !== undefined) params.set('limit', String(query.limit));
     if (query.signal !== undefined) params.set('signal', query.signal);
 

@@ -11,6 +11,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
+import { createSetupLink } from './auth/setup-link.ts';
 import { SetupPairingService } from './auth/setup-pairing.ts';
 import { openAuthDatabase, SqliteAuthStore } from './auth/store.ts';
 import { ConfigError, loadConfig } from './config.ts';
@@ -22,6 +23,7 @@ Commands:
   approve-setup <CODE>|-    Approve a pending reverse-pairing code (valid 5 more minutes).
                             '-' reads the code from stdin (trimmed) so it never appears in ps:
                             echo <CODE> | docker compose exec -T vroom node dist/server/cli.js approve-setup -
+  setup-link                Print a one-hour link that registers the first passkey directly.
   list-setup-requests       List active setup requests (id prefix, state, created, expires, requester).
   list-passkeys             List registered passkeys (id prefix, label, created, last used).
   reset-passkeys --confirm  Delete every passkey, session, and pending setup request.
@@ -156,6 +158,15 @@ export function runCli(
           `Setup request ${idPrefix} approved. Valid until ${formatTimestamp(result.expiresAt, config)}.\n` +
             "Never approve a code you did not see on the owner's own screen.\n",
         );
+        return 0;
+      }
+
+      case 'setup-link': {
+        if (store.countPasskeys() > 0) {
+          io.stderr('Refusing: a passkey is already registered.\n');
+          return 2;
+        }
+        io.stdout(`${createSetupLink(config.dataDir, config.origin, now())}\n`);
         return 0;
       }
 
