@@ -3,7 +3,7 @@
  * App-shell service worker. Strategy (ARCHITECTURE.md §PWA):
  * - install: precache the build's file list (injected by vite.config.ts), skipWaiting.
  * - activate: delete caches of older versions, clients.claim().
- * - fetch: only same-origin GETs are considered. /api/*, /auth/*, /healthz are NEVER
+ * - fetch: only same-origin GETs are considered. /api/*, /auth/*, /healthz, /share/* are NEVER
  *   intercepted or cached (pass-through to network). Navigations: network first,
  *   fall back to cached "/" when offline. Precached assets: cache first.
  *   Map tiles (cross-origin) are not cached.
@@ -16,7 +16,7 @@ declare const __PRECACHE_MANIFEST__: { version: string; urls: string[] };
 
 const MANIFEST = __PRECACHE_MANIFEST__;
 const CACHE = `shell-v5-${MANIFEST.version}`;
-const NEVER_CACHE = [/^\/api(?:\/|$)/, /^\/auth(?:\/|$)/, /^\/healthz$/];
+const NEVER_CACHE = [/^\/api(?:\/|$)/, /^\/auth(?:\/|$)/, /^\/healthz$/, /^\/share\//];
 
 function safeDeepLink(raw: unknown): string {
   if (typeof raw !== 'string') return '/';

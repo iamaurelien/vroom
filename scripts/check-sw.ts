@@ -91,6 +91,7 @@ await Promise.all(pending);
 if (!precacheUrls?.length) fail('precache manifest is empty or was not injected');
 const forbidden = precacheUrls.filter((u) => /^\/(api|auth)(\/|$)/.test(u) || u === '/healthz');
 if (forbidden.length > 0) fail(`precache list contains API paths: ${forbidden.join(', ')}`);
+if (precacheUrls.includes('/share.html')) fail('/share.html is not served, precaching it would break the install');
 if (!precacheUrls.includes('/')) fail(`precache list must contain "/" (index.html)`);
 
 const fetchHandlers = listeners.get('fetch') ?? [];
@@ -120,6 +121,8 @@ for (const path of [
   '/auth/status',
   '/auth/login/options',
   '/healthz',
+  '/share/abcdefgh',
+  '/share/abcdefgh/data',
 ]) {
   if (intercepts(path) || intercepts(path, 'navigate')) {
     fail(`the service worker intercepts ${path}; it must pass through to the network`);

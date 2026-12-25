@@ -15,8 +15,8 @@ export const SHARES_DB_FILENAME = 'shares.sqlite';
 
 /** A resolved share, as the public data endpoint needs it. */
 export interface ShareRecord extends ShareMeta {
-  /** True when the link must die as soon as no trip is in progress upstream. */
-  boundToTrip: boolean;
+  /** Trip the link is bound to: it dies as soon as this trip is no longer the open one. */
+  tripId: number | null;
 }
 
 export interface CreateShareRecord {
@@ -31,7 +31,7 @@ export interface ShareStore {
     precision: SharePrecision;
     createdAt: number;
     expiresAt: number;
-    boundToTrip: boolean;
+    tripId: number | null;
   }): CreateShareRecord;
   /** Active (not revoked, not expired) shares, newest first. */
   listActive(now: number): ShareMeta[];
@@ -62,6 +62,7 @@ interface ShareRow {
   expires_at: number;
   revoked_at: number | null;
   bound_to_trip: number;
+  trip_id: number | null;
   last_accessed_at: number | null;
 }
 
@@ -94,10 +95,17 @@ export class SqliteShareStore implements ShareStore {
         expires_at      INTEGER NOT NULL,
         revoked_at      INTEGER,
         bound_to_trip   INTEGER NOT NULL DEFAULT 0,
-        last_accessed_at INTEGER
+        last_accessed_at INTEGER,
+        trip_id         INTEGER
       );
       CREATE INDEX IF NOT EXISTS shares_expires_at ON shares(expires_at);
     `);
+    // Databases created before trip_id existed. Their trip-bound links have no trip to match,
+    // so they resolve as ended rather than following the car into a later trip.
+    const columns = db.prepare('PRAGMA table_info(shares)').all() as unknown as { name: string }[];
+    if (!columns.some((column) => column.name === 'trip_id')) {
+      db.exec('ALTER TABLE shares ADD COLUMN trip_id INTEGER');
+    }
   }
 
   create(input: {
@@ -105,14 +113,14 @@ export class SqliteShareStore implements ShareStore {
     precision: SharePrecision;
     createdAt: number;
     expiresAt: number;
-    boundToTrip: boolean;
+    tripId: number | null;
   }): CreateShareRecord {
     const id = randomBytes(9).toString('base64url');
     const token = randomBytes(32).toString('base64url');
     this.#db
       .prepare(
-        `INSERT INTO shares (id, token_hash, label, precision, created_at, expires_at, bound_to_trip)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO shares (id, token_hash, label, precision, created_at, expires_at, bound_to_trip, trip_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -121,7 +129,8 @@ export class SqliteShareStore implements ShareStore {
         input.precision,
         input.createdAt,
         input.expiresAt,
-        input.boundToTrip ? 1 : 0,
+        input.tripId === null ? 0 : 1,
+        input.tripId,
       );
     return {
       token,
@@ -131,9 +140,9 @@ export class SqliteShareStore implements ShareStore {
         precision: input.precision,
         createdAt: input.createdAt,
         expiresAt: input.expiresAt,
-        untilTripEnd: input.boundToTrip,
+        untilTripEnd: input.tripId !== null,
         lastAccessedAt: null,
-        boundToTrip: input.boundToTrip,
+        tripId: input.tripId,
       },
     };
   }
@@ -154,7 +163,7 @@ export class SqliteShareStore implements ShareStore {
     const row = this.#db.prepare('SELECT * FROM shares WHERE id = ?').get(id) as ShareRow | undefined;
     if (!row || row.revoked_at !== null || row.expires_at <= now) return null;
     if (!tokensEqual(hashShareToken(token), row.token_hash)) return null;
-    return { ...toMeta(row), boundToTrip: row.bound_to_trip === 1 };
+    return { ...toMeta(row), tripId: row.trip_id };
   }
 
   revoke(id: string): boolean {

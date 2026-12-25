@@ -63,15 +63,15 @@ LOG_LEVEL=info
 > docker network inspect <caddy_network> --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'
 > ```
 >
-> For a **systemd** deployment (no Docker), use `DATA_DIR=/srv/vroom/data`.
+> For a **systemd** deployment (no Docker), use `DATA_DIR=/srv/vroom/data`, `STATIC_DIR=/srv/vroom/dist/web` and `GEONAMES_PATH=/srv/vroom/data/geonames/cities500.sqlite.gz` (without it, city names are missing).
 
 ## 2. Option A: Docker Compose (recommended)
 
 ```sh
-mkdir -p data && chmod 700 data
-docker compose build
-docker compose up -d
+docker compose up -d --build
 ```
+
+The container runs as uid 1000. A short-lived `data-permissions` container gives it ownership of `./data` before each start, so this works from any account, root included.
 
 From the host:
 
@@ -87,7 +87,8 @@ Once Caddy is reloaded (step 4), check `TRUSTED_PROXIES`: in the dashboard logs 
 ```sh
 npm ci
 npm run build
-mkdir -p data && chmod 700 data
+id vroom >/dev/null 2>&1 || sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin vroom
+sudo install -d -o vroom -g vroom -m 700 data
 sudo cp deploy/vroom.service /etc/systemd/system/vroom.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now vroom
@@ -136,7 +137,7 @@ Reload Caddy, then verify the public key still responds:
 curl -I https://example.duckdns.org/.well-known/appspecific/com.tesla.3p.public-key.pem
 ```
 
-A ready-made Caddyfile template also lives in `telemetry/Caddyfile.example`.
+A ready-made Caddyfile template also lives in `telemetry/caddy/Caddyfile.example`.
 
 ## 5. Register the first passkey
 
@@ -153,12 +154,12 @@ Initial enrolment uses **reverse pairing** (no secret leaves the server):
    - **systemd:**
 
      ```sh
-     echo <CODE> | node --env-file=.env dist/server/cli.js approve-setup -
+     echo <CODE> | sudo node --env-file=.env dist/server/cli.js approve-setup -
      ```
 
 3. On the phone, the screen switches to “Code approved — create your passkey”. The owner confirms with Face ID (or the platform prompt), then adds the app to the home screen (**Share → Add to Home Screen** on iOS).
 
-Once signed in, the owner can add a **backup passkey** from **Stats → Account & security** (if `ALLOW_ADDITIONAL_PASSKEYS=true`).
+Once signed in, the owner can add a **backup passkey** from **Settings** (if `ALLOW_ADDITIONAL_PASSKEYS=true`).
 
 Useful commands:
 
@@ -173,11 +174,23 @@ node dist/server/cli.js vapid-generate .env --subject mailto:you@example.com
 
 ## 6. Backup and rollback
 
-Only `./data/auth.sqlite` (public passkeys and hashed sessions) is persistent for the dashboard:
+| File                                                                 | Holds                                                   | If lost                                                     |
+| -------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
+| `telemetry/data/vehicle.db`                                          | Every trip, charge, parking session and battery reading | **Gone for good**: Tesla does not keep this history for you |
+| `data/auth.sqlite`                                                   | Passkeys, settings, places, manual charge costs         | Set up again by hand                                        |
+| `data/shares.sqlite`                                                 | Live-tracking links                                     | Create new links                                            |
+| `.env`, `telemetry/.env`, `telemetry/certs/`, your Tesla private key | Configuration and keys                                  | Reconfigure, and push the telemetry config again            |
+
+Copy the databases with `sqlite3`, not `cp`, so a backup taken while Vroom runs is consistent. Run from the repository root:
 
 ```sh
-sqlite3 ./data/auth.sqlite ".backup './data/auth.sqlite.bak'"
+umask 077
+mkdir -p ~/vroom-backup
+sudo sqlite3 telemetry/data/vehicle.db ".backup '$HOME/vroom-backup/vehicle.db'"
+sudo sqlite3 data/auth.sqlite ".backup '$HOME/vroom-backup/auth.sqlite'"
 ```
+
+These files contain your location history: keep the copy private, and on another machine.
 
 To roll back:
 

@@ -680,6 +680,15 @@ export function createMockUpstream(options: { empty?: boolean; scenario?: MockSc
     const now = Date.now();
     const delta = now - 60_000 - newest; // newest signal = 1 min ago
 
+    // The driving scenario needs a trip in progress, e.g. to share it "until this trip ends".
+    const mockTrips = (): Trip[] => {
+      const trips = buildTrips(delta);
+      const last = trips[0];
+      if (scenario !== 'driving' || !last) return trips;
+      const started_at = new Date(now - 20 * 60_000).toISOString();
+      return [{ ...last, id: 1000, started_at, ended_at: null, status: 'open' }, ...trips];
+    };
+
     const send = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(JSON.stringify(body));
@@ -693,7 +702,7 @@ export function createMockUpstream(options: { empty?: boolean; scenario?: MockSc
       const id = Number(rawId);
       if (!Number.isSafeInteger(id) || id <= 0) return send(400, { error: 'bad_request' });
       if (options.empty) return send(404, { error: 'not_found' });
-      const trip = buildTrips(delta).find((t) => t.id === id);
+      const trip = mockTrips().find((t) => t.id === id);
       if (!trip) return send(404, { error: 'not_found' });
       return send(200, generateMockTripRoute(trip));
     }
@@ -711,7 +720,7 @@ export function createMockUpstream(options: { empty?: boolean; scenario?: MockSc
       case '/latest':
         return send(200, buildLatest(delta, now, scenario));
       case '/trips':
-        return send(200, { vin: VIN, trips: options.empty ? [] : buildTrips(delta).slice(0, limit) });
+        return send(200, { vin: VIN, trips: options.empty ? [] : mockTrips().slice(0, limit) });
       case '/charges':
         return send(200, { vin: VIN, charges: options.empty ? [] : buildCharges(delta).slice(0, limit) });
       case '/alerts': {
@@ -748,7 +757,7 @@ export function createMockUpstream(options: { empty?: boolean; scenario?: MockSc
         return send(200, body);
       }
       case '/stats':
-        return send(200, { events: 12345, open_trips: 0, open_charges: 0 });
+        return send(200, { events: 12345, open_trips: scenario === 'driving' ? 1 : 0, open_charges: 0 });
       case '/usage':
         return send(200, buildUsage(now, Boolean(options.empty)));
       default:

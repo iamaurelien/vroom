@@ -27,14 +27,17 @@ Owner (signed in)                Vroom server                     Viewer (public
   battery, range, speed, charging, arrival info, lock state and gear. No VIN,
   no odometer, no temperatures, no alerts.
 - Coordinate precision is chosen at creation: exact, approximate (~1 km,
-  2 decimals) or city only (~10 km, 1 decimal).
+  2 decimals) or city only (~10 km, 1 decimal). Unless it is exact, the destination name is
+  replaced by the nearest city (offline lookup): the name can be a street address or "Home".
 
 ## Lifetime
 
 - Fixed durations from 1 minute to 7 days (default 24 h).
-- **Until this trip ends**: requires a trip in progress at creation time; the
-  link is revoked (HTTP 410 "trip ended") as soon as the ingestor reports no
-  open trip. A 7-day hard cap still applies.
+- **Until this trip ends**: requires a trip in progress at creation time and is
+  bound to that trip's id. Once it is no longer the open trip, the link answers
+  HTTP 410 "trip ended", even if a later trip has started since. If the ingestor
+  cannot confirm the trip, no position is sent. A 7-day hard cap still applies.
+- Fixed durations follow the car until they expire, including after the trip.
 - Revocation is immediate, from the Car screen. Expired and revoked links
   are indistinguishable to viewers (401).
 
@@ -45,8 +48,9 @@ Owner (signed in)                Vroom server                     Viewer (public
 - `/share/*` has its own per-IP rate-limit bucket and `Cache-Control: no-store`;
   the page is `noindex`, and anyone holding the link can read the live position
   — treat the link like a password and prefer short lifetimes.
-- The page is a standalone document with its own CSP (Leaflet + OpenStreetMap
-  tiles from CDNs). Every other route keeps the strict app CSP unchanged.
+- The page (`src/web/share.html`) is bundled with the app and served under the same strict
+  CSP: no CDN script runs on the dashboard's origin. The map uses the same OpenFreeMap
+  tiles as the Map tab.
 - No new configuration is required; links only work when the server is
   reachable at the URL the owner shares (their tunnel/domain/reverse proxy).
 

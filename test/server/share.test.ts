@@ -1,7 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
+import { contentSecurityPolicy } from '../../src/server/http/security-headers.ts';
 import type { UpstreamClient } from '../../src/server/proxy/upstream.ts';
-import { SqliteShareStore } from '../../src/server/share/store.ts';
+import { hashShareToken, SqliteShareStore } from '../../src/server/share/store.ts';
 import { buildTestApp, TEST_ORIGIN } from '../helpers/app.ts';
 
 function createSession(deps: ReturnType<typeof buildTestApp>['deps']): string {
@@ -41,12 +42,20 @@ const LATEST_BODY = {
   ],
 };
 
-function fakeLiveUpstream(state: { openTrips: number }): UpstreamClient {
+interface UpstreamState {
+  /** Id of the trip in progress, null when parked. */
+  openTrip: number | null;
+  tripsDown?: boolean;
+}
+
+function fakeLiveUpstream(state: UpstreamState): UpstreamClient {
   return {
     async get(endpoint) {
       if (endpoint === 'latest') return { status: 200, body: JSON.stringify(LATEST_BODY) };
-      if (endpoint === 'stats') {
-        return { status: 200, body: JSON.stringify({ events: 1, open_trips: state.openTrips, open_charges: 0 }) };
+      if (endpoint === 'trips') {
+        if (state.tripsDown) return { status: 500, body: '{}' };
+        const open = state.openTrip === null ? [] : [{ id: state.openTrip, status: 'open' }];
+        return { status: 200, body: JSON.stringify({ trips: [...open, { id: 1, status: 'closed' }] }) };
       }
       return { status: 200, body: '{}' };
     },
@@ -56,10 +65,17 @@ function fakeLiveUpstream(state: { openTrips: number }): UpstreamClient {
   };
 }
 
-function setup(openTrips = 1) {
-  const state = { openTrips };
+const gazetteer = { size: 1, lookupLocality: () => 'Paris' };
+
+function setup(openTrip: number | null = 7) {
+  const state: UpstreamState = { openTrip };
   const shares = new SqliteShareStore(new DatabaseSync(':memory:'));
-  const built = buildTestApp({ upstream: fakeLiveUpstream(state), shares });
+  const built = buildTestApp({
+    upstream: fakeLiveUpstream(state),
+    shares,
+    gazetteer,
+    sharePage: () => '<title>Live trip tracking</title>',
+  });
   const tsid = createSession(built.deps);
   return { ...built, state, shares, tsid };
 }
@@ -131,7 +147,7 @@ describe('live trip sharing', () => {
     expect(data.location).toEqual({ lat: 48.86, lon: 2.35, updatedAt: '2025-01-15T08:00:00Z' });
     expect(data.batteryPercent).toBe(80);
     expect(data.speedKmh).toBeCloseTo(96.57, 1);
-    expect((data.destination as { name: string }).name).toBe('Home');
+    expect((data.destination as { name: string }).name).toBe('Paris');
     expect(data).not.toHaveProperty('vin');
     expect(data).not.toHaveProperty('odometerKm');
   });
@@ -168,18 +184,18 @@ describe('live trip sharing', () => {
   });
 
   it('untilTripEnd requires an open trip, then dies with 410 when the trip ends', async () => {
-    const noTrip = setup(0);
+    const noTrip = setup(null);
     const refused = await noTrip.app.request('/api/shares', postShare(noTrip.tsid, { untilTripEnd: true }));
     expect(refused.status).toBe(400);
     expect(await refused.json()).toEqual({ error: 'no_trip_in_progress' });
 
-    const { app, tsid, state } = setup(1);
+    const { app, tsid, state } = setup();
     const created = await createShare(app, tsid, { untilTripEnd: true });
     const token = tokenOf(created.url);
     const alive = await app.request(`/share/${created.id}/data`, { headers: { Authorization: `Bearer ${token}` } });
     expect(alive.status).toBe(200);
 
-    state.openTrips = 0;
+    state.openTrip = null;
     const ended = await app.request(`/share/${created.id}/data`, { headers: { Authorization: `Bearer ${token}` } });
     expect(ended.status).toBe(410);
     expect(await ended.json()).toEqual({ error: 'trip_ended' });
@@ -188,17 +204,68 @@ describe('live trip sharing', () => {
     expect(after.status).toBe(401);
   });
 
-  it('the public page is served with its own CSP while the app CSP stays strict', async () => {
+  it.each(['approx', 'city'])('%s precision never reveals the destination name or label', async (precision) => {
+    const { app, tsid } = setup();
+    const created = await createShare(app, tsid, { label: 'Home', precision, expiresInMinutes: 60 });
+    const res = await app.request(`/share/${created.id}/data`, {
+      headers: { Authorization: `Bearer ${tokenOf(created.url)}` },
+    });
+    const body = await res.text();
+    expect(body).toContain('Paris');
+    expect(body).not.toContain('Home');
+  });
+
+  it('exact precision keeps the destination name', async () => {
+    const { app, tsid } = setup();
+    const created = await createShare(app, tsid, { precision: 'exact', expiresInMinutes: 60 });
+    const res = await app.request(`/share/${created.id}/data`, {
+      headers: { Authorization: `Bearer ${tokenOf(created.url)}` },
+    });
+    expect(((await res.json()) as { destination: { name: string } }).destination.name).toBe('Home');
+  });
+
+  it('untilTripEnd does not follow the car into the next trip when nobody polled in between', async () => {
+    const { app, tsid, state } = setup(7);
+    const created = await createShare(app, tsid, { untilTripEnd: true });
+    state.openTrip = 8;
+    const res = await app.request(`/share/${created.id}/data`, {
+      headers: { Authorization: `Bearer ${tokenOf(created.url)}` },
+    });
+    expect(res.status).toBe(410);
+  });
+
+  it('untilTripEnd sends no position while the trip cannot be confirmed, then recovers', async () => {
+    const { app, tsid, state } = setup();
+    const created = await createShare(app, tsid, { untilTripEnd: true });
+    const poll = () =>
+      app.request(`/share/${created.id}/data`, { headers: { Authorization: `Bearer ${tokenOf(created.url)}` } });
+    state.tripsDown = true;
+    expect((await poll()).status).toBe(502);
+    state.tripsDown = false;
+    expect((await poll()).status).toBe(200);
+  });
+
+  it('a trip-bound link from a database without trip_id resolves as ended', async () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec(`CREATE TABLE shares (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, label TEXT,
+      precision TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, revoked_at INTEGER,
+      bound_to_trip INTEGER NOT NULL DEFAULT 0, last_accessed_at INTEGER)`);
+    db.prepare(
+      `INSERT INTO shares (id, token_hash, precision, created_at, expires_at, bound_to_trip) VALUES (?, ?, 'exact', 0, ?, 1)`,
+    ).run('legacyshare', hashShareToken('secret'), Number.MAX_SAFE_INTEGER);
+    const { app } = buildTestApp({ upstream: fakeLiveUpstream({ openTrip: 7 }), shares: new SqliteShareStore(db) });
+    const res = await app.request('/share/legacyshare/data', { headers: { Authorization: 'Bearer secret' } });
+    expect(res.status).toBe(410);
+  });
+
+  it('the public page keeps the strict app CSP', async () => {
     const { app, tsid } = setup();
     const created = await createShare(app, tsid, { expiresInMinutes: 60 });
 
     const page = await app.request(`/share/${created.id}`);
     expect(page.status).toBe(200);
     expect(await page.text()).toContain('Live trip tracking');
-    expect(page.headers.get('content-security-policy')).toContain('unsafe-inline');
+    expect(page.headers.get('content-security-policy')).toBe(contentSecurityPolicy());
     expect(page.headers.get('x-robots-tag')).toContain('noindex');
-
-    const health = await app.request('/healthz');
-    expect(health.headers.get('content-security-policy') ?? '').not.toContain('unsafe-inline');
   });
 });

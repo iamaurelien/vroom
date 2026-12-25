@@ -19,7 +19,7 @@ import type { AppEnv } from './http/env.ts';
 import { rateLimit } from './http/rate-limit.ts';
 import { requestLogger } from './http/request-logger.ts';
 import { noStore, securityHeaders } from './http/security-headers.ts';
-import { mountStatic } from './http/static.ts';
+import { mountStatic, readSharePage } from './http/static.ts';
 import type { Logger } from './logger.ts';
 import { placesRoutes } from './places/routes.ts';
 import type { PlacesStore } from './places/store.ts';
@@ -56,6 +56,8 @@ export interface AppDeps {
   gazetteer?: Gazetteer;
   /** Live trip sharing store; optional so older test harnesses keep compiling, main.ts always provides it. */
   shares?: ShareStore;
+  /** Public tracking page; defaults to share.html in the built frontend. Overridden in tests. */
+  sharePage?: () => string | null;
   /** Serve the built frontend. False in dev (Vite serves it) and in most tests. */
   serveStatic: boolean;
   /** Optional clock override for tests. */
@@ -131,7 +133,14 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   // as settings and places. Public side: no session, the share token in the URL fragment is
   // the credential; its own rate-limit bucket.
   if (deps.shares) {
-    const shareDeps = { shares: deps.shares, upstream: deps.upstream, origin: config.origin, now };
+    const shareDeps = {
+      shares: deps.shares,
+      upstream: deps.upstream,
+      origin: config.origin,
+      page: deps.sharePage ?? (() => (deps.serveStatic ? readSharePage(config.staticDir) : null)),
+      gazetteer: deps.gazetteer,
+      now,
+    };
     app.on('POST', SHARE_ROUTES.create, requireJsonPostFromOrigin(config.origin));
     app.on('DELETE', SHARE_ROUTES.itemPattern, requireJsonMutationFromOrigin(config.origin, ['DELETE']));
     app.route('/api', ownerShareRoutes(shareDeps));

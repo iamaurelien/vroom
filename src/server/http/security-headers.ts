@@ -34,9 +34,7 @@ export function securityHeaders(options: { hsts: boolean }): MiddlewareHandler<A
   const csp = contentSecurityPolicy();
   return async (c, next) => {
     await next();
-    // A route may set its own stricter-or-equal CSP (the public share page does);
-    // only fill in the default when the handler did not set one.
-    if (!c.res.headers.has('Content-Security-Policy')) c.header('Content-Security-Policy', csp);
+    c.header('Content-Security-Policy', csp);
     c.header('X-Frame-Options', 'DENY');
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Referrer-Policy', 'no-referrer');
