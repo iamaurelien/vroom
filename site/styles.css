@@ -111,6 +111,8 @@ a {
   isolation: isolate;
   height: clamp(680px, 100svh, 1080px);
   padding-inline: var(--gutter);
+  /* The sky, while the picture loads. */
+  background: linear-gradient(#7eabcb, #bcc3c4 45%, #e4d3bb 75%);
 }
 
 .hero .land img {
@@ -262,6 +264,7 @@ h1 {
   flex-direction: column;
   min-height: clamp(720px, 100svh, 1080px);
   padding: clamp(80px, 11svh, 130px) var(--gutter) 24px;
+  background: linear-gradient(#10243d, #1c2338 45%, #a2492f 65%, #131a28 80%);
   color: var(--light);
   text-align: center;
 }
