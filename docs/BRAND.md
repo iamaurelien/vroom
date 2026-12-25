@@ -2,24 +2,14 @@
 
 Used by the site in `site/`. The app keeps its own system, see [DESIGN.md](DESIGN.md).
 
-**Idea.** A battery goes down when you drive and up when you charge. That is a V. The mark, the wordmark and the graph on the home page all come from that line.
+**Idea.** The light a car leaves on a road is the trace of a drive. Vroom keeps that trace. The page opens at dawn and ends at dusk on the same road.
 
-**Logo.** `site/logo.svg` on light, `site/logo-dark.svg` on dark, `site/icon.svg` for the square icon. The left stroke is ink, the right stroke is green. Don't recolor it, outline it or put it on a photo.
+**Pictures.** `site/images/hero.webp` and `night.webp`, plus `-m` versions for phones. They are computed from a 3D terrain, not photos and not from an image generator. Keep them full width, with nothing in front but the title and one phone.
 
-**Color**
+**Logo.** `site/logo.svg`, lowercase, wide and slanted. `site/icon.svg` is the v alone, white on trail red.
 
-| Role            | Light     | Dark      |
-| --------------- | --------- | --------- |
-| Background      | `#ffffff` | `#0b0b0b` |
-| Ink, driving    | `#111111` | `#f4f4f4` |
-| Green, charging | `#00a651` | `#2bd46b` |
-| Green for text  | `#007a3b` | `#2bd46b` |
-| Grey, parked    | `#b4b4b4` | `#5e5e5e` |
+**Color.** Ink `#14211f`, soft text `#55625f`, white, dusk text `#fff6ee`, trail red `#f0431f`. Red is for the icon and the road only.
 
-Green means charging. It is never used for a button, a background or decoration.
+**Type.** [Mona Sans](https://github.com/github/mona-sans), self-hosted. Titles are 640 weight at 112% width, text is 400.
 
-**Type.** [Overpass](https://github.com/RedHatOfficial/Overpass), drawn from US highway signs. 700 for titles, 400 for text. One family, self-hosted.
-
-**Layout.** White space and hairlines. No cards, shadows, gradients or icons.
-
-**Words.** Say what it does and what it costs to set up. Example data is labelled as example data. Don't claim something the repo can't do.
+**Words.** A title and one short line under it. Don't claim something the repo can't do.

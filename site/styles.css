@@ -1,32 +1,17 @@
 @font-face {
-  font-family: Overpass;
-  src: url("/fonts/overpass.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Mona Sans";
+  src: url("/fonts/mona-sans.woff2") format("woff2");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
   font-display: swap;
 }
 
-/* Ink drives, green charges, grey is parked. Green is never decoration. */
 :root {
-  color-scheme: light dark;
-  --bg: #fff;
-  --ink: #111;
-  --soft: #5c5c5c;
-  --rest: #b4b4b4;
-  --line: #dedede;
-  --go: #00a651;
-  --go-text: #007a3b;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b0b0b;
-    --ink: #f4f4f4;
-    --soft: #a3a3a3;
-    --rest: #5e5e5e;
-    --line: #2b2b2b;
-    --go: #2bd46b;
-    --go-text: #2bd46b;
-  }
+  color-scheme: light;
+  --ink: #14211f;
+  --soft: #55625f;
+  --light: #fff6ee;
+  --gutter: max(24px, 6vw);
 }
 
 * {
@@ -35,62 +20,72 @@
 }
 
 html {
+  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: 24px;
 }
 
 body {
-  margin: 0 auto;
-  max-width: 1200px;
-  padding: 0 max(20px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(20px, env(safe-area-inset-left));
-  background: var(--bg);
+  margin: 0;
+  overflow-x: clip;
+  background: #fff;
   color: var(--ink);
   font:
-    400 1.0625rem / 1.55 Overpass,
+    400 1.125rem / 1.5 "Mona Sans",
     "Helvetica Neue",
     Arial,
     sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
-p,
-dl,
-dd,
-ul,
-ol,
-figure,
-pre {
+p {
   margin: 0;
-  padding: 0;
+}
+
+h1,
+h2 {
+  font-stretch: 112%;
+  font-weight: 640;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: balance;
 }
 
 a {
   color: inherit;
   text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-
-a:hover {
-  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 
 :focus-visible {
-  outline: 2px solid var(--go-text);
+  outline: 3px solid currentColor;
   outline-offset: 4px;
 }
 
-header {
-  display: flex;
+.btn {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  padding-block: 20px;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 28px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 560;
+  text-decoration: none;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.home {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
+.btn:hover {
+  transform: scale(1.03);
+}
+
+.btn:active {
+  transform: scale(0.98);
 }
 
 .sr {
@@ -101,239 +96,194 @@ header {
   clip-path: inset(50%);
 }
 
-.logo {
-  display: block;
-  height: 24px;
-  width: auto;
+.land img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-nav {
+/* First screen: the road, the promise, the app. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  height: clamp(680px, 100svh, 1080px);
+  padding-inline: var(--gutter);
+}
+
+.hero .land img {
+  object-position: 42% 70%;
+}
+
+header {
   display: flex;
-  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 24px;
 }
 
-nav a {
+header a {
   display: flex;
   align-items: center;
   min-height: 44px;
+  font-weight: 520;
   text-decoration: none;
 }
 
-nav a:hover {
-  text-decoration: underline;
+.logo {
+  display: block;
+  width: auto;
+  height: 24px;
 }
 
-.intro {
-  display: grid;
-  gap: 24px;
-  padding-block: clamp(40px, 7vw, 88px) clamp(48px, 6vw, 72px);
+.pitch {
+  max-width: min(640px, 48vw);
+  padding-top: clamp(24px, 7svh, 88px);
 }
 
 h1 {
-  max-width: 13em;
-  font-size: clamp(2.25rem, 5.4vw, 4rem);
-  font-weight: 700;
-  line-height: 1.06;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
+  font-size: clamp(3rem, 7vw, 6.25rem);
 }
 
-h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+.pitch p {
+  max-width: 24em;
+  margin-block: 24px 32px;
+  font-weight: 480;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.phone {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  padding: 10px;
+  border-radius: 52px;
+  background: #0d1413;
+  box-shadow:
+    0 0 0 1.5px #3a4442,
+    0 50px 80px -30px rgb(10 25 22 / 0.45);
+}
+
+/* The status bar strip above the screenshot. */
+.phone::before {
+  content: "";
+  display: block;
+  height: 42px;
+  border-radius: 42px 42px 0 0;
+  background: #f2f2f7;
+}
+
+.phone::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  width: 88px;
+  height: 25px;
+  border-radius: 13px;
+  background: #0d1413;
+  transform: translateX(-50%);
+}
+
+.phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0 0 42px 42px;
+}
+
+.hero .phone {
+  position: absolute;
+  top: clamp(130px, 22svh, 220px);
+  right: calc(var(--gutter) + 2vw);
+  width: 27vw;
+  min-width: 290px;
+}
+
+.screens {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 48px;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: clamp(200px, 20vw, 290px) var(--gutter) 0;
+  text-align: center;
+}
+
+.screens article {
+  display: flex;
+  flex-direction: column;
+}
+
+.screens h2 {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+.screens p {
+  margin-block: 12px 36px;
+  color: var(--soft);
+}
+
+.screens .phone {
+  margin: auto auto 0;
+}
+
+.yours {
+  padding: clamp(120px, 16vw, 220px) var(--gutter);
+  text-align: center;
+}
+
+.yours h2,
+.install h2 {
+  max-width: 12em;
+  margin-inline: auto;
+  font-size: clamp(2.5rem, 6vw, 5rem);
+}
+
+.yours p,
+.install > p {
+  max-width: 26em;
+  margin: 24px auto 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.yours p {
+  color: var(--soft);
+}
+
+.install {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(720px, 100svh, 1080px);
+  padding: clamp(80px, 11svh, 130px) var(--gutter) 24px;
+  color: var(--light);
+  text-align: center;
+}
+
+.install .btn {
+  background: var(--light);
+  color: var(--ink);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 24px;
-  margin-top: 24px;
+  justify-content: center;
+  gap: 12px 28px;
+  margin-top: 32px;
 }
 
-.actions a {
+.actions a:not(.btn) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-}
-
-.btn {
-  padding: 3px 18px 0;
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.btn:hover {
-  background: var(--soft);
-}
-
-.plot {
-  position: relative;
-  height: clamp(220px, 27vw, 330px);
-}
-
-.plot svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.plot path {
-  fill: none;
-  stroke-width: 6;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.parked {
-  stroke: var(--rest);
-}
-
-.drive {
-  stroke: var(--ink);
-}
-
-.charge {
-  stroke: var(--go);
-}
-
-.plot ul,
-.days {
-  list-style: none;
-}
-
-.plot li {
-  position: absolute;
-  font-size: 0.9375rem;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.plot b {
-  display: block;
-  font-weight: 700;
-}
-
-.plot .up {
-  transform: translateY(-100%);
-}
-
-.plot .left {
-  transform: translateX(-100%);
-  padding-right: 14px;
-  text-align: right;
-}
-
-.plot .down {
-  padding-top: 14px;
-}
-
-.plot .go,
-figcaption span {
-  color: var(--go-text);
-}
-
-.days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  margin-top: 12px;
-  border-top: 1px solid var(--line);
-  color: var(--soft);
-  font-size: 0.9375rem;
-}
-
-.days li {
-  padding-top: 8px;
-}
-
-figcaption {
-  margin-top: 12px;
-  color: var(--soft);
-  font-size: 0.9375rem;
-}
-
-.screens {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 32px 24px;
-  padding-block: clamp(72px, 9vw, 120px);
-}
-
-.screens img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: 8.5% / 4%;
-}
-
-.screens h2 {
-  margin-top: 20px;
-  font-size: 1.125rem;
-}
-
-.screens p {
-  margin-top: 4px;
-  color: var(--soft);
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-main > section[id],
-main > section:last-child:not(.intro) {
-  display: grid;
-  gap: 20px;
-  padding-block: 40px 56px;
-  border-top: 1px solid var(--line);
-}
-
-section > div > p {
-  max-width: 38em;
-}
-
-section > div > p + p:not(.actions) {
-  margin-top: 16px;
-}
-
-dl {
-  margin-top: 28px;
-}
-
-dt {
-  font-weight: 700;
-}
-
-dd {
-  max-width: 34em;
-  margin-bottom: 18px;
-  color: var(--soft);
-}
-
-dd a {
-  color: var(--ink);
-}
-
-pre {
-  overflow-x: auto;
-  margin-block: 16px;
-  padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-
-code {
-  font:
-    0.9375rem / 1.6 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Consolas,
-    monospace;
 }
 
 footer {
@@ -341,65 +291,53 @@ footer {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 32px;
-  padding-block: 24px 40px;
-  border-top: 1px solid var(--line);
-  color: var(--soft);
+  margin-top: auto;
   font-size: 0.9375rem;
 }
 
-@media (min-width: 860px) {
-  .intro:has(> div) {
-    grid-template-columns: 3fr 2fr;
-    gap: 48px;
-    align-items: end;
+@media (max-width: 760px) {
+  .hero:not(.lost) {
+    height: auto;
+    padding-bottom: 1px;
   }
 
-  main > section[id],
-  main > section:last-child:not(.intro) {
-    grid-template-columns: 1fr 2fr;
-    gap: 48px;
-    padding-block: 56px 72px;
+  .pitch {
+    max-width: none;
+    padding-top: 28px;
   }
 
-  dl {
-    display: grid;
-    grid-template-columns: 13em 1fr;
-    column-gap: 24px;
-  }
-}
-
-/* Narrow screens: keep the two labels that fit, and swipe through the app. */
-@media (max-width: 859px) {
-  .plot li {
-    font-size: 0.875rem;
-  }
-
-  .plot li:not(.go) {
-    display: none;
-  }
-
-  .plot .go.left {
-    transform: translate(-100%, -20px);
-  }
-
-  .week {
-    margin-top: 16px;
-  }
-
-  .plot path {
-    stroke-width: 4;
+  .hero .phone {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 74vw;
+    min-width: 0;
+    max-width: 320px;
+    margin: clamp(150px, 44vw, 210px) auto -120px;
   }
 
   .screens {
-    grid-template-columns: repeat(4, min(68vw, 270px));
-    margin-inline: -20px;
-    padding-inline: 20px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: 20px;
+    grid-template-columns: 1fr;
+    gap: 96px;
+    padding-top: 220px;
   }
 
-  .screens article {
-    scroll-snap-align: start;
+  .screens .phone {
+    width: 74vw;
+    max-width: 320px;
+  }
+
+  footer {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .btn {
+    transition: none;
   }
 }
