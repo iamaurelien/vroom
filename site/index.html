@@ -3,15 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Vroom</title>
-    <meta name="description" content="A self-hosted dashboard for your Tesla." />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#18181B" />
+    <title>Vroom, a self-hosted dashboard for your Tesla</title>
+    <meta name="description" content="Vroom records your Tesla's trips, charges and parking drain on a server you run yourself. Free for personal use." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)" />
     <meta name="referrer" content="no-referrer" />
     <link rel="canonical" href="https://usevroom.app/" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/overpass.woff2" as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://usevroom.app/" />
     <meta property="og:title" content="Vroom" />
@@ -19,188 +20,139 @@
     <meta property="og:image" content="https://usevroom.app/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Vroom self-hosted Tesla dashboard showing Car, Trips, Charging, and Stats screens." />
+    <meta property="og:image:alt" content="Vroom. A week of battery level drawn as one line, green when charging." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Vroom" />
-    <meta name="twitter:description" content="A self-hosted dashboard for your Tesla." />
-    <meta name="twitter:image" content="https://usevroom.app/og.png" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main>
-      <header class="hero">
-        <div class="hero-copy">
-          <h1 translate="no">Vroom</h1>
-          <p class="lede">A self-hosted dashboard for your Tesla.</p>
-        </div>
-        <div class="actions">
-          <a class="btn" href="https://github.com/iamaurelien/vroom">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.6 7.6 0 0 1 8 4.77c.68.003 1.36.092 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"
-              />
-            </svg>
-            GitHub
-          </a>
-          <a class="text-link" href="https://github.com/iamaurelien/vroom/blob/main/docs/DEPLOY.md">
-            Install guide
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-              <path
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M3.5 8h9m-3.5-3.5L12.5 8 9 11.5"
-              />
-            </svg>
-          </a>
-        </div>
-      </header>
+    <header>
+      <a class="home" href="/"><span class="sr">Vroom</span><svg class="logo" viewBox="4 6 216 52" aria-hidden="true"><path fill="currentColor" d="M4 8H19L39.5 56H24.5Z"/><path fill="var(--go)" d="M60 8H45L32 38.4L39.5 56Z"/><path fill="currentColor" d="M62.3 56V21H71.7V24.5Q72.5 22.6 74.6 21.4Q76.6 20.1 78.7 20.1Q82.6 20.1 85.3 23L84 31.5Q82.5 30.3 81.1 29.7Q79.8 29.2 78.1 29.2Q76 29.2 74.6 30.1Q73.2 31 72.4 32.8Q71.7 34.5 71.7 37V56ZM104.6 56.8Q97.1 56.8 92.8 51.9Q88.5 47 88.5 38.5Q88.5 32.9 90.4 28.8Q92.4 24.6 96 22.4Q99.7 20.1 104.6 20.1Q109.5 20.1 113.1 22.4Q116.7 24.6 118.6 28.7Q120.6 32.8 120.6 38.5Q120.6 44.2 118.6 48.3Q116.7 52.4 113.1 54.6Q109.5 56.8 104.6 56.8ZM104.6 47.8Q107.7 47.8 109.5 45.3Q111.2 42.9 111.2 38.5Q111.2 34.1 109.4 31.6Q107.7 29.2 104.6 29.2Q101.5 29.2 99.7 31.7Q97.9 34.2 97.9 38.5Q97.9 42.8 99.7 45.3Q101.5 47.8 104.6 47.8ZM142.4 56.8Q134.9 56.8 130.6 51.9Q126.3 47 126.3 38.5Q126.3 32.9 128.3 28.8Q130.2 24.6 133.9 22.4Q137.5 20.1 142.4 20.1Q147.3 20.1 150.9 22.4Q154.5 24.6 156.4 28.7Q158.4 32.8 158.4 38.5Q158.4 44.2 156.5 48.3Q154.5 52.4 150.9 54.6Q147.4 56.8 142.4 56.8ZM142.4 47.8Q145.6 47.8 147.3 45.3Q149 42.9 149 38.5Q149 34.1 147.3 31.6Q145.5 29.2 142.4 29.2Q139.3 29.2 137.5 31.7Q135.7 34.2 135.7 38.5Q135.7 42.8 137.5 45.3Q139.3 47.8 142.4 47.8ZM165.9 56V21H175.3V24.2Q177.1 22.1 179.1 21.1Q181.1 20.1 183.7 20.1Q186.8 20.1 189 21.4Q191.1 22.6 192.3 25.1Q194.1 22.7 196.9 21.4Q199.6 20.1 203.2 20.1Q209.9 20.1 213.2 23.6Q216.4 27.1 216.4 34.2V56H207V37.5Q207 33.2 205.7 31.2Q204.4 29.2 201.6 29.2Q199.6 29.2 198.3 30Q197.1 30.9 196.5 32.7Q195.9 34.4 195.9 37.3V56H186.5V37.5Q186.5 33.1 185.2 31.2Q183.9 29.2 181 29.2Q178 29.2 176.7 31.1Q175.3 33 175.3 37.3V56Z"/></svg></a>
+      <nav aria-label="Main">
+        <a href="#install">Install</a>
+        <a href="https://github.com/iamaurelien/vroom">GitHub</a>
+      </nav>
+    </header>
 
-      <section class="gallery" aria-label="App screenshots">
-        <div class="shots" id="shots">
-          <button type="button" class="shot" data-index="0" data-label="Car" aria-label="Enlarge Car screen">
-            <img
-              src="/images/car.webp"
-              width="390"
-              height="844"
-              alt="Car screen showing a parked Model Y at 78% battery with security, climate, and tire pressure cards"
-              fetchpriority="high"
-              decoding="async"
-            />
-          </button>
-          <button type="button" class="shot" data-index="1" data-label="Trips" aria-label="Enlarge Trips screen">
-            <img
-              src="/images/trips.webp"
-              width="390"
-              height="844"
-              alt="Trips screen showing a Home to Work drive with efficiency, assisted driving share, and an exact driven route map"
-              fetchpriority="high"
-              decoding="async"
-            />
-          </button>
-          <button type="button" class="shot" data-index="2" data-label="Charging" aria-label="Enlarge Charging screen">
-            <img
-              src="/images/charging.webp"
-              width="390"
-              height="844"
-              alt="Charging screen showing place filters, Home and Supercharger sessions, power telemetry, and costs"
-              fetchpriority="high"
-              decoding="async"
-            />
-          </button>
-          <button type="button" class="shot" data-index="3" data-label="Stats" aria-label="Enlarge Stats screen">
-            <img
-              src="/images/stats.webp"
-              width="390"
-              height="844"
-              alt="Stats screen showing monthly distance, efficiency, charging cost, charging share, and parking drain"
-              fetchpriority="high"
-              decoding="async"
-            />
-          </button>
+    <main>
+      <section class="intro">
+        <h1>Your Tesla’s history, on your own server</h1>
+        <div>
+          <p>
+            Vroom records every trip, every charge and what the battery loses while parked. You host it, and you read it
+            in an app on your phone.
+          </p>
+          <p class="actions">
+            <a class="btn" href="#install">Install Vroom</a>
+            <a href="#demo">Try it without a car</a>
+          </p>
         </div>
-        <nav class="shot-dots" id="shot-dots" aria-label="Jump to screenshot">
-          <button type="button" class="shot-dot" data-index="0" aria-label="Show Car screen" aria-current="true"></button>
-          <button type="button" class="shot-dot" data-index="1" aria-label="Show Trips screen" aria-current="false"></button>
-          <button type="button" class="shot-dot" data-index="2" aria-label="Show Charging screen" aria-current="false"></button>
-          <button type="button" class="shot-dot" data-index="3" aria-label="Show Stats screen" aria-current="false"></button>
-        </nav>
       </section>
 
-      <section class="bento" aria-label="Highlights">
-        <article class="bento-card bento-card--full">
-          <h2>Share a trip, not your data</h2>
-          <p>
-            Send one link while you drive: a public page where family follows your position, battery, and arrival,
-            refreshing on its own. No account for them, an expiry you choose, and you can revoke it anytime.
-          </p>
+      <figure class="week">
+        <div class="plot">
+          <svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true"><path class="parked" d="M0.0 20.0L47.6 24.0M51.2 44.0L107.1 48.0M110.7 68.0L190.5 72.0M194.0 92.0L250.0 96.0M253.6 116.0L333.3 120.0M336.9 140.0L392.9 144.0M396.4 164.0L422.6 164.0M452.4 20.0L476.2 20.0M479.8 40.0L535.7 44.0M539.3 64.0L619.0 68.0M622.6 88.0L678.6 92.0M687.5 196.0L946.4 212.0M959.5 104.0L1000.0 108.0"/><path class="drive" d="M47.6 24.0L51.2 44.0M107.1 48.0L110.7 68.0M190.5 72.0L194.0 92.0M250.0 96.0L253.6 116.0M333.3 120.0L336.9 140.0M392.9 144.0L396.4 164.0M476.2 20.0L479.8 40.0M535.7 44.0L539.3 64.0M619.0 68.0L622.6 88.0M678.6 92.0L687.5 196.0M946.4 212.0L952.4 284.0M955.4 60.0L959.5 104.0"/><path class="charge" d="M422.6 164.0L452.4 20.0M952.4 284.0L955.4 60.0"/></svg>
+          <ul>
+            <li class="up" style="left:5.24%;top:6.7%"><b>Commute</b> 23.6 km</li>
+            <li class="up go" style="left:45.83%;top:2.7%"><b>Charged at home</b> 26 kWh</li>
+            <li class="left" style="left:67.86%;top:52.0%"><b>Mountain trip</b> 114 km</li>
+            <li class="down" style="left:71.42999999999999%;top:69.3%"><b>Parked, Sentry on</b> lost 4%</li>
+            <li class="left go" style="left:94.64%;top:12.0%"><b>Supercharger</b> 42 kWh in 28 min</li>
+          </ul>
+        </div>
+        <ol class="days" aria-hidden="true">
+          <li>Mon</li><li>Tue</li><li>Wed</li><li>Thu</li><li>Fri</li><li>Sat</li><li>Sun</li>
+        </ol>
+        <figcaption>Battery level over one week, example data. The drops are drives, <span>green is charging</span>, grey is parked.</figcaption>
+      </figure>
+
+      <section class="screens" aria-label="The app">
+        <article>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="/images/car-dark.webp" /><img src="/images/car-light.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Car screen: battery at 78%, car locked, cabin at 21.5 °C, one tire low" /></picture>
+          <h2>Car</h2>
+          <p>Battery, doors, climate and tires. On the road, you can send someone a live link and revoke it when you want.</p>
         </article>
-        <article class="bento-card bento-card--wide">
-          <h2>Official Tesla APIs, zero third-party cloud</h2>
-          <p>
-            Runs in Docker or Node.js on your own server using Tesla’s official Fleet API and Fleet Telemetry.
-            Read-only, no third-party cloud, and never wakes the car.
-          </p>
+        <article>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="/images/trips-dark.webp" /><img src="/images/trips-light.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Trips screen: list of drives with distance, duration, energy and speed" /></picture>
+          <h2>Trips</h2>
+          <p>The route you drove, the energy it took, and how much of it was assisted driving if your car reports it.</p>
         </article>
-        <article class="bento-card">
-          <h2>Private by default</h2>
-          <p>
-            Single-user access secured with Face ID or passkeys. Offline place labels, countries, and driven routes stay
-            on your host.
-          </p>
+        <article>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="/images/charging-dark.webp" /><img src="/images/charging-light.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Charging screen: home and Supercharger sessions with energy, power and cost" /></picture>
+          <h2>Charging</h2>
+          <p>Home, Supercharger or other, with the cost of each session worked out from your own rates.</p>
         </article>
-        <article class="bento-card">
-          <h2>Built for your iPhone</h2>
-          <p>
-            Installs as an iOS-first PWA with local Web Push alerts, automatic dark and light themes, and 8 interface
-            languages.
-          </p>
+        <article>
+          <picture><source media="(prefers-color-scheme: dark)" srcset="/images/stats-dark.webp" /><img src="/images/stats-light.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Stats screen: monthly distance, efficiency, energy charged and charging cost" /></picture>
+          <h2>Stats</h2>
+          <p>Distance, efficiency and spending by month, and how the battery is ageing.</p>
         </article>
-        <article class="bento-card bento-card--wide">
-          <h2>Everything your car streams</h2>
+      </section>
+
+      <section class="install" id="install">
+        <h2>Before you install</h2>
+        <div>
           <p>
-            Live battery, climate, security, and tires, plus exact trip routes, named places, charging costs, parking
-            drain, and Sentry logs.
+            This is not a one-click install. You will edit config files, create a Tesla developer app and pair a key with
+            your car. Here is what you need.
           </p>
-        </article>
+          <dl>
+            <dt>A compatible Tesla</dt>
+            <dd>
+              Firmware 2024.26 or later. Model S and X from before 2018 only work with the infotainment upgrade.
+              <a href="https://developer.tesla.com/docs/fleet-api/fleet-telemetry">Tesla’s requirements</a>
+            </dd>
+            <dt>A machine that stays on</dt>
+            <dd>A VPS or a computer at home, with Linux and Docker. Your car has to reach it from the internet, so at home you will open a port on your router.</dd>
+            <dt>A domain name</dt>
+            <dd>With HTTPS. A free DuckDNS address is enough.</dd>
+            <dt>A Tesla developer account</dt>
+            <dd>
+              Tesla bills you directly for API use, with $10 off each month. Set a billing limit before you start.
+              <a href="https://developer.tesla.com/docs/fleet-api/billing-and-limits">Tesla’s billing page</a>
+            </dd>
+          </dl>
+          <p class="actions">
+            <a class="btn" href="https://github.com/iamaurelien/vroom/blob/main/telemetry/README.md">1. Connect the car</a>
+            <a class="btn" href="https://github.com/iamaurelien/vroom/blob/main/docs/DEPLOY.md">2. Deploy the app</a>
+          </p>
+        </div>
+      </section>
+
+      <section id="demo">
+        <h2>Try it without a car</h2>
+        <div>
+          <p>The demo runs on your computer with made-up data. You need Node 24.</p>
+          <pre><code>git clone https://github.com/iamaurelien/vroom
+cd vroom
+npm install
+npm run dev:mock</code></pre>
+          <p>Open <code>http://localhost:5173</code>. It shows a code. Approve it from a second terminal, in the same folder:</p>
+          <pre><code>npm run approve-setup -- YOUR-CODE</code></pre>
+        </div>
+      </section>
+
+      <section>
+        <h2>What leaves your server</h2>
+        <div>
+          <p>
+            Your history stays in SQLite files on your machine, and you sign in with a passkey. Vroom only reads data. It
+            can’t unlock or start the car, and it never wakes it.
+          </p>
+          <p>
+            Some things do go outside. Maps load from OpenFreeMap. If you turn on notifications, they go through your
+            phone’s push service, and Open-Meteo gets the car’s position, rounded to about 1 km, to warn you about rain
+            when a window is open.
+          </p>
+        </div>
       </section>
     </main>
 
     <footer>
-      <a class="footer-link" href="https://github.com/iamaurelien/vroom/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>
-      <span class="footer-sep" aria-hidden="true">·</span>
-      <span class="footer-note">Not affiliated with Tesla, Inc.</span>
+      <p>
+        Free for personal and noncommercial use, under the
+        <a href="https://github.com/iamaurelien/vroom/blob/main/LICENSE">PolyForm Noncommercial license</a>.
+      </p>
+      <p>Independent project, not affiliated with Tesla, Inc.</p>
     </footer>
-
-    <dialog class="lightbox" id="lightbox" aria-labelledby="lightbox-title">
-      <div class="lightbox-inner">
-        <div class="lightbox-bar">
-          <span class="lightbox-title" id="lightbox-title"></span>
-          <div class="lightbox-controls">
-            <button type="button" class="lightbox-btn" id="lightbox-prev" aria-label="Previous screenshot">
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M10 3.5L5.5 8 10 12.5"
-                />
-              </svg>
-            </button>
-            <button type="button" class="lightbox-btn" id="lightbox-next" aria-label="Next screenshot">
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M6 3.5L10.5 8 6 12.5"
-                />
-              </svg>
-            </button>
-            <button type="button" class="lightbox-btn" id="lightbox-close" aria-label="Close preview">
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                <path
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linecap="round"
-                  d="M4 4l8 8m0-8l-8 8"
-                />
-              </svg>
-            </button>
-          </div>
-        </div>
-        <img class="lightbox-img" id="lightbox-img" width="390" height="844" alt="" />
-      </div>
-    </dialog>
-
-    <script defer src="/site.js"></script>
   </body>
 </html>
