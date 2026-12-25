@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { isValidCoords, placeCircleGeoJson } from '../../shared/places.ts';
-import { DARK_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM } from '../lib/map.ts';
+import { DARK_STYLE_URL, DEFAULT_CENTER, DEFAULT_ZOOM, TRAIL_COLOR } from '../lib/map.ts';
 import maplibregl, { markerElement } from '../lib/maplibre.ts';
 
 const EMPTY_FC = {
@@ -89,13 +89,13 @@ export function PlacePickerMap({
           id: 'place-radius-fill',
           type: 'fill',
           source: 'place-radius',
-          paint: { 'fill-color': '#2ec4b6', 'fill-opacity': 0.18 },
+          paint: { 'fill-color': TRAIL_COLOR, 'fill-opacity': 0.18 },
         });
         map.addLayer({
           id: 'place-radius-stroke',
           type: 'line',
           source: 'place-radius',
-          paint: { 'line-color': '#2ec4b6', 'line-width': 2, 'line-opacity': 0.9 },
+          paint: { 'line-color': TRAIL_COLOR, 'line-width': 2, 'line-opacity': 0.9 },
         });
       }
 

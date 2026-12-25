@@ -14,6 +14,9 @@ export const DARK_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
  * shown by MapLibre's attribution control; nothing to declare here.
  */
 
+/** Brand red for driven routes. MapLibre paint needs a literal; keep in step with --trail in app.css. */
+export const TRAIL_COLOR = '#f0431f';
+
 /** Default view when the car position is unknown: Valencia. MapLibre order is [lng, lat], unlike Leaflet. */
 export const DEFAULT_CENTER: [number, number] = [-0.3763, 39.4699];
 export const DEFAULT_ZOOM = 12;
