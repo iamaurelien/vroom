@@ -62,7 +62,10 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ]; then export VROOM_VERSION="${GITHUB_REF_NAME#v}"; else export VROOM_VERSION=edge; fi
           curl -fsSL https://usevroom.app/install.sh -o install.sh
           echo insecure > ~/.curlrc # Caddy's own CA
-          VROOM_COMPOSE_URL=https://usevroom.app/compose.yml sh install.sh | tee install.log
+          # Some GitHub runners have their own proxy on 127.0.0.2:443, so 0.0.0.0:443 is not free there.
+          curl -fsSL https://usevroom.app/compose.yml |
+            sed -E '/^ +ports:/s/"(80|443):/"127.0.0.1:\1:/g' > ci-compose.yml
+          VROOM_COMPOSE_URL="file://$PWD/ci-compose.yml" sh install.sh | tee install.log
           grep "https://car.localhost/setup#link=" install.log
           # Images must be downloadable by anyone, without the slow build from source.
           ! grep "building from source" install.log
