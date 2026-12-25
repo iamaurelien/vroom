@@ -1,24 +1,40 @@
 # Vroom
 
-Self-hosted PWA dashboard for Tesla vehicles only.
+Trips, charging and battery for your electric car, in an app you host yourself. See it on [usevroom.app](https://usevroom.app).
 
-Product site: [usevroom.app](https://usevroom.app). Source: [github.com/iamaurelien/vroom](https://github.com/iamaurelien/vroom).
+Vroom works with Tesla Model 3, Model Y and Cybertruck, and with Model S and Model X from 2018 on. It does not work with other cars. It is an independent project by [iamaurelien](https://github.com/iamaurelien), not approved by or affiliated with Tesla, Inc.
 
-Vroom is a private, single-user dashboard for **Tesla vehicles only** (Model 3, Model Y, Model S, Model X, and Cybertruck). It shows live vehicle insights, a map, enriched trips, charging sessions with costs, monthly stats, and battery health, using the official [Tesla Fleet API](https://developer.tesla.com/docs/fleet-api) and [Fleet Telemetry](https://developer.tesla.com/docs/fleet-api/fleet-telemetry). It does not work with other car brands. A small Node.js server (Hono + `node:sqlite`) authenticates the owner with a passkey (WebAuthn / Face ID), stores owner settings locally, and proxies a fixed set of read-only queries to a local telemetry API.
+It is made for one owner. A small Node.js server (Hono + `node:sqlite`) signs you in with a passkey, keeps your settings and history on your machine, and only reads data from the car. You use your own developer app, and any API usage is billed to you, so set a billing limit.
 
-**Vroom is an independent project, not affiliated with or endorsed by Tesla, Inc. Tesla is a trademark of Tesla, Inc.** Each person who deploys it must create and register **their own** Tesla developer application, host their own public key, pair their own virtual key, and **pay their own Fleet API usage**. Tesla’s $10/month personal-use discount may cover light streaming; see Tesla’s current billing docs and set a billing limit.
+## Install
+
+On a Linux machine that stays on (small VPS, NAS, Raspberry Pi 64-bit):
+
+```sh
+curl -fsSL https://usevroom.app/install.sh | sh
+```
+
+It installs everything in `~/vroom` and prints a link. Open it and follow the three steps to connect your car. Run the same command again to update.
+
+You need:
+
+- the carmaker account linked to your car, with two-factor authentication, and [a developer app of your own](https://developer.tesla.com/) with a payment method ($10 of usage is credited each month)
+- a web address for the machine, for example a free [DuckDNS](https://www.duckdns.org) name
+- ports 80, 443 and 8443 open to the internet, because the car connects directly to your machine
+
+Details, backup and manual setup: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Features
 
 - **Car home screen & detail sheets** — vehicle nickname, live status pill, battery hero with live AC/DC charging telemetry, active navigation route, and tappable cards that open iOS-style bottom detail sheets for **Security** (lock, doors, trunks, windows, Sentry Mode, and shortcut to the Sentry log), **Climate** (temperatures, HVAC, Keep/Dog/Camp mode, defrost, cabin overheat protection), **Tires** (top-down car diagram with 4 corner pressures and low-pressure warnings), **Battery & health**, and **Software & alerts** (firmware updates plus active and recent vehicle alerts).
-- **Smart Web Push notifications (iOS 16.4+ PWA)** — zero-dependency VAPID (`aes128gcm`) push alerts evaluated locally every ~60 s (never calls Tesla, never wakes the car): car left unlocked, not plugged in at home in the evening, charging finished or interrupted, low tire pressure, windows open with Open-Meteo rain forecast (~1 km rounded coordinates), low battery, Sentry Aware/Panic, and new customer-audience vehicle alerts — with per-type toggles, quiet hours, critical bypasses, dedupe, rate limits, and notification tap deep linking.
+- **Smart Web Push notifications (iOS 16.4+ PWA)** — zero-dependency VAPID (`aes128gcm`) push alerts evaluated locally every ~60 s (no call to the carmaker, never wakes the car): car left unlocked, not plugged in at home in the evening, charging finished or interrupted, low tire pressure, windows open with Open-Meteo rain forecast (~1 km rounded coordinates), low battery, Sentry Aware/Panic, and new customer-audience vehicle alerts — with per-type toggles, quiet hours, critical bypasses, dedupe, rate limits, and notification tap deep linking.
 - **Dark vector map with Sentry pins** — the vehicle’s live position, heading, and speed on a MapLibre GL map with OpenFreeMap tiles (no API key or account needed), plus toggleable Sentry Aware/Panic event markers.
 - **Activity history: Drives, Parking drain & Sentry log** — segmented view under **Trips** (`/trips`, `/parking`, `/sentry`):
   - **Drives**: distance, duration, battery & energy used (`kWh`), efficiency (`Wh/km`), average & max speed, outside temperature, named places (`A → B`) with trip start/arrival save shortcuts and frequent-place suggestions, expandable mini-map showing the exact driven route (stored and served privately from your own server), **assisted-driving km & share** (when streamed by HW4 / firmware `2025.44.25.5+`; hidden automatically if absent), plus client-side **filters & sorting** (period presets & custom range, duration, distance, weekday/weekend, day/night, efficiency, assisted driving, saved places, **offline country** from bundled boundaries with zero external geocoder calls, outside temperature, and highway) persisted in the URL.
   - **Parking drain**: idle/phantom drain between drives and charges with named places, place filtering, kWh & km lost, `%/day` rate, duration, low-confidence flag when asleep, derived cause (**Sentry**, **Climate**, **Overheat protect**, **Standby**), and linked Sentry event counts.
   - **Sentry event log**: timestamped Aware and Panic triggers with named places, All/Panic/Aware and place filters, inline mini-maps, and one-tap Map jump (no video).
-- **Charging & cost tracking**: classifies sessions as **Home**, **Supercharger**, **DC fast**, or **AC**, displays matched place names with place filtering, shows electrical telemetry (average/peak power, voltage, amps, phases), calculates session costs from your electricity rates, and supports per-session manual cost overrides.
-- **Monthly stats, parking drain & battery health** — 6-month summaries (distance, efficiency, assisted-driving km when present, charging spend, Home vs Supercharger vs DC/AC share), monthly parking drain & cause breakdown, daily battery health trend (`range at 100%` and pack energy), touch-interactive SoC, daily/weekly distance, weekly energy, and share charts with exact values and dates on drag, plus a compact local Tesla API monthly credit usage bar at the bottom of Stats.
+- **Charging & cost tracking**: classifies sessions as **Home**, the carmaker's own fast chargers, other **DC fast**, or **AC**, displays matched place names with place filtering, shows electrical telemetry (average/peak power, voltage, amps, phases), calculates session costs from your electricity rates, and supports per-session manual cost overrides.
+- **Monthly stats, parking drain & battery health** — 6-month summaries (distance, efficiency, assisted-driving km when present, charging spend, share by charger type), monthly parking drain & cause breakdown, daily battery health trend (`range at 100%` and pack energy), touch-interactive SoC, daily/weekly distance, weekly energy, and share charts with exact values and dates on drag, plus a compact bar for the month's API credit, counted locally at the bottom of Stats.
 - **iOS-first PWA feel** — 5-tab translucent bottom bar (**Car**, **Map**, **Trips**, **Charging**, **Stats**), dark-first visual system with automatic light mode, speedometer pull-to-refresh, subtle view transitions, and sparing native haptic feedback (native iOS switch ticks on iOS 18+ / `navigator.vibrate` on Android, with a Settings toggle).
 - **Eight interface languages** — the app follows the language of your phone or browser by default (English, Français, Español, Deutsch, Italiano, Português, Nederlands, and Polski). You can pick another language in Settings; numbers, dates, and push notifications follow the same choice.
 - **Passkey sign-in & Settings**: WebAuthn / Face ID, no password, long-lived session, and a dedicated **Settings** screen (reached from the Car header gear button) for currency, electricity rates, **Places** (Home and custom named places with map picker and radius), tire pressure threshold, **Notifications**, language, haptics, and backup passkeys.
@@ -46,7 +62,7 @@ Vroom is a private, single-user dashboard for **Tesla vehicles only** (Model 3, 
   <img src="docs/screenshots/login.png" alt="Sign in: passkey sign-in screen" width="160">
 </p>
 
-<p align="center"><sub>Screenshots show the built-in mock/demo data, not a real Tesla.</sub></p>
+<p align="center"><sub>Screenshots show the built-in mock/demo data, not a real car.</sub></p>
 
 ## License
 
@@ -55,24 +71,6 @@ Vroom is released under the [PolyForm Noncommercial License 1.0.0](LICENSE) (see
 ### Place name attribution
 
 City and village labels come from [GeoNames](https://www.geonames.org/) (`cities500`), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Lookups run fully offline on your Vroom server against a bundled SQLite gazetteer, so coordinates never leave the server.
-
-## Install
-
-On a Linux machine that stays on (small VPS, NAS, Raspberry Pi 64-bit):
-
-```sh
-curl -fsSL https://usevroom.app/install.sh | sh
-```
-
-It installs everything in `~/vroom` and prints a link. Open it and follow the three steps to connect your car. Run the same command again to update.
-
-Tesla itself requires:
-
-- a Tesla account with two-factor authentication, and [an app of your own](https://developer.tesla.com/) with a payment method (Tesla credits $10 a month)
-- a web address for the machine, for example a free [DuckDNS](https://www.duckdns.org) name
-- ports 80, 443 and 8443 open to the internet, because the car connects directly to your machine
-
-Details, backup and manual setup: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Development requirements
 
@@ -104,7 +102,7 @@ echo <CODE> | npm run approve-setup -- -
 
 3. Return to the browser and confirm the passkey (valid 5 minutes after approval). To test empty trip/charge states, run `MOCK_EMPTY=1 npm run dev:mock`.
 
-## Following a real Tesla: manual setup
+## Following a real car: manual setup
 
 The [installer](#install) does all of this for you. This is for people who already run their own reverse proxy or want each part under their control.
 
@@ -112,7 +110,7 @@ The dashboard talks to a **read-only** HTTP API (`UPSTREAM_URL`, default `http:/
 
 End-to-end you will need, at minimum:
 
-1. A Tesla account and an approved [developer application](https://developer.tesla.com/)
+1. A carmaker account and an approved [developer application](https://developer.tesla.com/)
 2. A payment method and a billing limit on that application
 3. Your own domain (for example a DuckDNS hostname) with HTTPS
 4. An EC P-256 key pair, with the public key served at `/.well-known/appspecific/com.tesla.3p.public-key.pem`
