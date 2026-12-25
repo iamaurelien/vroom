@@ -13,3 +13,21 @@ button.addEventListener('click', async () => {
     getSelection().selectAllChildren(command);
   }
 });
+
+// Right after a deploy the host can answer an error for a picture, and keep it cached for minutes.
+// Ask again under another address, up to three times.
+for (const img of document.querySelectorAll('img')) {
+  let tries = 0;
+  const retry = () => {
+    if (tries === 3) return;
+    tries += 1;
+    setTimeout(() => {
+      for (const source of img.parentElement.querySelectorAll('source')) {
+        source.srcset = `${source.srcset.split('?')[0]}?${Date.now()}`;
+      }
+      img.src = `${img.src.split('?')[0]}?${Date.now()}`;
+    }, tries * 700);
+  };
+  img.addEventListener('error', retry);
+  if (img.currentSrc && img.complete && !img.naturalWidth) retry();
+}
