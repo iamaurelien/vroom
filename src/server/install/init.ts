@@ -162,6 +162,8 @@ export async function initInstall(options: InitOptions): Promise<void> {
     chmodSync(path, mode);
   };
   const file = (path: string, content: string, uid: number, mode: number) => {
+    // Read-only files from a previous run must be writable again, root or not.
+    if (existsSync(path)) chmodSync(path, 0o600);
     writeFileSync(path, content, { mode });
     own(path, uid);
     chmodSync(path, mode);

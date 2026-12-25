@@ -50,8 +50,9 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           compose="docker compose --project-directory . -f $GITHUB_WORKSPACE/site/compose.yml"
-          echo | openssl s_client -connect 127.0.0.1:8443 -CAfile data/trust/telemetry-ca.pem \
-            -verify_hostname "$DOMAIN" -verify_return_error >/dev/null
+          # The server then hangs up because we are not a car, so only the certificate check counts.
+          (echo | openssl s_client -connect 127.0.0.1:8443 -CAfile data/trust/telemetry-ca.pem \
+            -verify_hostname "$DOMAIN" 2>&1 || true) | grep "Verify return code: 0"
           $compose exec -T vroom node dist/server/cli.js setup-link | grep -q "^https://$DOMAIN/setup#link="
       - if: failure()
         run: docker compose --project-directory "$RUNNER_TEMP" -f site/compose.yml logs
