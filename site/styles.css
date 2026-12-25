@@ -266,9 +266,46 @@ h1 {
   text-align: center;
 }
 
-.install .btn {
+.command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 32px auto 0;
+  padding: 8px 8px 8px 28px;
+  border-radius: 34px;
   background: var(--light);
   color: var(--ink);
+}
+
+.command code {
+  overflow-x: auto;
+  font:
+    500 1rem / 1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.command button {
+  flex: none;
+  min-width: 92px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.install .needs {
+  font-size: 1.0625rem;
 }
 
 .actions {
@@ -277,10 +314,10 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 12px 28px;
-  margin-top: 32px;
+  margin-top: 16px;
 }
 
-.actions a:not(.btn) {
+.actions a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -327,8 +364,25 @@ footer {
     max-width: 320px;
   }
 
+  .command {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px 10px 10px;
+    border-radius: 30px;
+  }
+
+  .command code {
+    font-size: 0.875rem;
+    white-space: normal;
+  }
+
+  .install {
+    min-height: 980px;
+  }
+
   footer {
-    justify-content: center;
+    max-width: 58%;
+    text-align: left;
   }
 }
 

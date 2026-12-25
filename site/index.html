@@ -77,11 +77,19 @@
           <source media="(max-width: 760px)" srcset="/images/night-m.webp" width="900" height="1500" />
           <img src="/images/night.webp" width="2560" height="1500" loading="lazy" alt="" />
         </picture>
-        <h2>Ready to go?</h2>
-        <p>You need a Tesla, a computer or VPS that stays on, and a Tesla developer account.</p>
+        <h2>One command</h2>
+        <p>Then the app helps you connect your car.</p>
+        <div class="command">
+          <code id="command">curl -fsSL https://usevroom.app/install.sh | sh</code>
+          <button type="button" id="copy">Copy</button>
+        </div>
+        <p class="needs">
+          You need a Linux machine that stays on, a web address (a free one works) and a Tesla developer account with a
+          payment method.
+        </p>
         <div class="actions">
-          <a class="btn" href="https://github.com/iamaurelien/vroom#following-a-real-tesla">Open the guide</a>
-          <a href="https://github.com/iamaurelien/vroom#quick-start-development-no-car-required">Try the demo first</a>
+          <a href="https://github.com/iamaurelien/vroom/blob/main/docs/INSTALL.md">Read the guide</a>
+          <a href="https://github.com/iamaurelien/vroom#quick-start-development-no-car-required">Try the demo</a>
         </div>
         <footer>
           <p>
@@ -92,5 +100,6 @@
         </footer>
       </section>
     </main>
+    <script src="/site.js" defer></script>
   </body>
 </html>
