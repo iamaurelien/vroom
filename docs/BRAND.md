@@ -13,3 +13,5 @@ Used by the site in `site/` and by the app. App details are in [DESIGN.md](DESIG
 **Type.** [Mona Sans](https://github.com/github/mona-sans), self-hosted. Titles are 640 weight at 112% width, text is 400. The app uses the system font.
 
 **Words.** A title and one short line under it. Don't claim something the repo can't do.
+
+**The name Tesla.** Tesla's Fleet API Agreement (§ 7 and § 14.3 to 14.4) limits it. On the site it appears once, in plain body text, to say which models work, next to a line saying Tesla has not approved Vroom. Never in the name, a title, a description or share tag, a button, an image or a screenshot. Same for model names and Supercharger.
