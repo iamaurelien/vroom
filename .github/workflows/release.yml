@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "v*.*.*"
+  # Or by hand on main: tags the version in package.json, then publishes its images.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -12,11 +14,23 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+      - id: version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            [ "$GITHUB_REF_NAME" = main ] || { echo "Release from main only."; exit 1; }
+            version=$(jq -r .version package.json)
+            if git ls-remote --exit-code --tags origin "refs/tags/v$version"; then echo "v$version already exists."; exit 1; fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Extract changelog for this version
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: v${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -36,4 +50,16 @@ jobs:
       - name: Create GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md
+          TAG: v${{ steps.version.outputs.version }}
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file release-notes.md
+
+  images:
+    needs: release
+    # A pushed tag starts images.yml by itself.
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/images.yml
+    with:
+      version: ${{ needs.release.outputs.version }}

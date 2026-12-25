@@ -6,6 +6,12 @@ on:
     tags:
       - "v*.*.*"
   workflow_dispatch:
+  # From release.yml: a tag created by a workflow does not start other workflows.
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -38,7 +44,9 @@ jobs:
           # A version tag also moves "latest" (metadata-action default).
           tags: |
             type=semver,pattern={{version}}
-            type=raw,value=edge,enable=${{ github.event_name == 'workflow_dispatch' }}
+            type=raw,value=${{ inputs.version }},enable=${{ inputs.version != '' }}
+            type=raw,value=latest,enable=${{ inputs.version != '' }}
+            type=raw,value=edge,enable=${{ github.event_name == 'workflow_dispatch' && inputs.version == '' }}
       - uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
@@ -57,9 +65,11 @@ jobs:
     env:
       # Caddy signs *.localhost names itself, so no public address is needed.
       VROOM_DOMAIN: car.localhost
+      RELEASED: ${{ inputs.version }}
     steps:
       - run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then export VROOM_VERSION="${GITHUB_REF_NAME#v}"; else export VROOM_VERSION=edge; fi
+          if [ "$GITHUB_REF_TYPE" = tag ]; then RELEASED="${GITHUB_REF_NAME#v}"; fi
+          export VROOM_VERSION="${RELEASED:-edge}"
           curl -fsSL https://usevroom.app/install.sh -o install.sh
           echo insecure > ~/.curlrc # Caddy's own CA
           # Some GitHub runners have their own proxy on 127.0.0.2:443, so 0.0.0.0:443 is not free there.
