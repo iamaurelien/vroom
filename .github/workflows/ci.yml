@@ -35,24 +35,32 @@ jobs:
   install:
     name: One-command install (Docker)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
-      DOMAIN: car.example.org
-      VROOM_VERSION: ci
+      # Caddy signs *.localhost names itself, so the whole script runs without a public address.
+      VROOM_DOMAIN: car.localhost
+      # Never published: the script has to fall back to building this commit from source.
+      VROOM_VERSION: unpublished
+      VROOM_BUILD_REF: ${{ github.ref }}
     steps:
       - uses: actions/checkout@v4
       - run: shellcheck site/install.sh
-      - run: docker build -t ghcr.io/iamaurelien/vroom:ci .
-      - run: docker build -t ghcr.io/iamaurelien/vroom-ingestor:ci telemetry/ingestor
-      - name: Start every service that does not need a public address
-        run: docker compose --project-directory "$RUNNER_TEMP" -f site/compose.yml up -d --wait vroom ingestor fleet-telemetry signer
-      - name: The car's certificate and the setup link work
-        working-directory: ${{ runner.temp }}
+      - name: Install
         run: |
-          compose="docker compose --project-directory . -f $GITHUB_WORKSPACE/site/compose.yml"
+          echo insecure > ~/.curlrc # Caddy's own CA
+          export VROOM_COMPOSE_URL="file://$PWD/site/compose.yml"
+          sh site/install.sh | tee install.log
+          grep "https://car.localhost/setup#link=" install.log
+      - name: The certificate shown to the car is valid
+        run: |
+          sudo cp ~/vroom/data/trust/telemetry-ca.pem ca.pem && sudo chmod 644 ca.pem
           # The server then hangs up because we are not a car, so only the certificate check counts.
-          (echo | openssl s_client -connect 127.0.0.1:8443 -CAfile data/trust/telemetry-ca.pem \
-            -verify_hostname "$DOMAIN" 2>&1 || true) | grep "Verify return code: 0"
-          $compose exec -T vroom node dist/server/cli.js setup-link | grep -q "^https://$DOMAIN/setup#link="
+          (echo | openssl s_client -connect 127.0.0.1:8443 -CAfile ca.pem -verify_hostname car.localhost 2>&1 || true) |
+            grep "Verify return code: 0"
+      - name: Update keeps the keys
+        run: |
+          before=$(sudo sha256sum ~/vroom/data/signing/fleet-key.pem)
+          VROOM_COMPOSE_URL="file://$PWD/site/compose.yml" sh site/install.sh
+          test "$before" = "$(sudo sha256sum ~/vroom/data/signing/fleet-key.pem)"
       - if: failure()
-        run: docker compose --project-directory "$RUNNER_TEMP" -f site/compose.yml logs
+        run: cd ~/vroom && docker compose logs
