@@ -29,6 +29,8 @@ This project follows [Semantic Versioning](https://semver.org/) and [Keep a Chan
    git push origin vX.Y.Z
    ```
 
+   Or run the "Release" workflow on `main` from the Actions tab: it creates the tag from the version in `package.json`.
+
 5. Pushing the tag creates a GitHub Release. The notes are taken from that version's section in `CHANGELOG.md`.
 
 Do not tag a commit that has not been merged into `main`.
