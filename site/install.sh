@@ -60,7 +60,9 @@ main() {
   mv compose.yml.new compose.yml
 
   say "Downloading..."
-  if ! $DOCKER compose pull --quiet --ignore-buildable 2>/dev/null; then fail "could not download the Docker images."; fi
+  # Named one by one: `vroom` shares the image of `init`, which may have to be built below.
+  $DOCKER compose pull --quiet mosquitto fleet-telemetry signer caddy ||
+    fail "could not download the Docker images."
   if ! $DOCKER compose pull --quiet init ingestor 2>/dev/null; then
     say "No published image, building from source (a few minutes)..."
     $DOCKER compose build --quiet init ingestor || fail "the build failed."

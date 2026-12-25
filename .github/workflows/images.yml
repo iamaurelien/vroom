@@ -48,3 +48,21 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+  verify:
+    name: Public install command
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Caddy signs *.localhost names itself, so no public address is needed.
+      VROOM_DOMAIN: car.localhost
+    steps:
+      - run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then export VROOM_VERSION="${GITHUB_REF_NAME#v}"; else export VROOM_VERSION=edge; fi
+          curl -fsSL https://usevroom.app/install.sh -o install.sh
+          echo insecure > ~/.curlrc # Caddy's own CA
+          VROOM_COMPOSE_URL=https://usevroom.app/compose.yml sh install.sh | tee install.log
+          grep "https://car.localhost/setup#link=" install.log
+          # Images must be downloadable by anyone, without the slow build from source.
+          ! grep "building from source" install.log
