@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Live trip tracking</title>
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <h1>Live trip tracking</h1>
+    <p id="status" role="status">Loading…</p>
+    <div id="map"></div>
+    <button id="center" type="button">Center on the car</button>
+    <dl>
+      <div><dt>Battery</dt><dd id="battery">—</dd></div>
+      <div><dt>Speed</dt><dd id="speed">—</dd></div>
+      <div><dt>Range left</dt><dd id="range">—</dd></div>
+      <div><dt>Destination</dt><dd id="dest">—</dd></div>
+      <div><dt>Arrival</dt><dd id="eta">—</dd></div>
+      <div><dt>Charging</dt><dd id="charge">—</dd></div>
+    </dl>
+    <noscript>This page requires JavaScript.</noscript>
+    <script type="module" src="/share.ts"></script>
+  </body>
+</html>

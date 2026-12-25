@@ -68,10 +68,11 @@ export interface SharedLatLon {
 /**
  * Minimal live view handed to a share holder. Deliberately separate from
  * LiveStatus: no VIN, no odometer, no firmware, no alerts, no temperatures.
- * Coordinates are already rounded to the share's precision.
+ * Coordinates are already rounded to the share's precision, and unless it is `exact` the
+ * destination name is the nearest city. The owner's label is never sent: it defaults to the
+ * destination name.
  */
 export interface LiveShareData {
-  label: string | null;
   precision: SharePrecision;
   expiresAt: number;
   location: SharedLatLon | null;

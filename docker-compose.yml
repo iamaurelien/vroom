@@ -1,7 +1,28 @@
 services:
+  # Vroom runs as uid 1000, but ./data belongs to whoever created it (root on most VPS).
+  # Hand it over before every start; this container exits right away.
+  data-permissions:
+    build: .
+    user: "0:0"
+    command: ["chown", "-R", "1000:1000", "/app/data"]
+    volumes:
+      - ./data:/app/data
+    network_mode: none
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_READ_SEARCH
+
   vroom:
     build: .
     restart: unless-stopped
+    depends_on:
+      data-permissions:
+        condition: service_completed_successfully
     # Host network lets the dashboard reach the read-only telemetry ingestor on 127.0.0.1:8787
     # while binding strictly to HOST (e.g. 172.17.0.1, never 0.0.0.0) from .env.
     network_mode: host
