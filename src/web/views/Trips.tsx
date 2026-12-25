@@ -38,7 +38,7 @@ import {
   MISSING,
 } from '../lib/format.ts';
 import { useT } from '../lib/i18n.tsx';
-import { DARK_STYLE_URL } from '../lib/map.ts';
+import { DARK_STYLE_URL, TRAIL_COLOR } from '../lib/map.ts';
 import maplibregl, { markerElement } from '../lib/maplibre.ts';
 import { useSettings } from '../lib/settings-context.tsx';
 import {
@@ -188,14 +188,14 @@ function TripMiniMap({ trip }: { trip: Trip }) {
           type: 'line',
           source: 'trip',
           layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' },
-          paint: { 'line-color': '#2ec4b6', 'line-width': 3, 'line-opacity': 0.95 },
+          paint: { 'line-color': TRAIL_COLOR, 'line-width': 3, 'line-opacity': 0.95 },
         });
         map.addLayer({
           id: 'trip-fallback-line',
           type: 'line',
           source: 'trip',
           layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' },
-          paint: { 'line-color': '#2ec4b6', 'line-width': 2.5, 'line-opacity': 0.85, 'line-dasharray': [5, 5] },
+          paint: { 'line-color': TRAIL_COLOR, 'line-width': 2.5, 'line-opacity': 0.85, 'line-dasharray': [5, 5] },
         });
       }
 

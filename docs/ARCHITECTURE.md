@@ -353,7 +353,7 @@ Every view handles loading (skeleton), error (message + "Retry"), and empty stat
 
 ### 8.3 Design
 
-Dark palette (CSS custom properties in `styles/app.css`), system font, cards on `--surface`, teal accent (`#2ec4b6`) used sparingly, bottom tab bar with `env(safe-area-inset-*)` padding, `100dvh` layouts, large tap targets, no hover-only affordances.
+Dark palette (CSS custom properties in `styles/app.css`), system font, cards on `--surface`, ink accent, brand red (`#f0431f`) for routes, used sparingly, bottom tab bar with `env(safe-area-inset-*)` padding, `100dvh` layouts, large tap targets, no hover-only affordances.
 
 ## 9. PWA and service worker
 

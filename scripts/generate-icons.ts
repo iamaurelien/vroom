@@ -1,6 +1,6 @@
 /**
  * Zero-dependency PNG icon generator for PWA icons (180, 192, 512, maskable 192/512).
- * Renders a 4x supersampled dark badge with a simple gauge mark (no third-party logo).
+ * Renders the slanted v of the wordmark, 4x supersampled, white on trail red. Same drawing as icon.svg.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -57,79 +57,52 @@ function encodePng(width: number, height: number, rgba: Uint8Array): Buffer {
 }
 
 type Rgba = readonly [number, number, number, number];
-const BG: Rgba = [11, 13, 16, 255]; // #0b0d10
-const SURFACE: Rgba = [21, 24, 29, 255]; // #15181d
-const BORDER: Rgba = [38, 43, 51, 255]; // #262b33
-const TEAL: Rgba = [46, 196, 182, 255]; // #2ec4b6
-const WHITE: Rgba = [232, 234, 237, 255]; // #e8eaed
+const CLEAR: Rgba = [0, 0, 0, 0];
+const TRAIL: Rgba = [240, 67, 31, 255]; // #f0431f
+const WHITE: Rgba = [255, 255, 255, 255];
 
-function inRoundedRect(x: number, y: number, min: number, max: number, r: number): boolean {
-  if (x < min || x > max || y < min || y > max) return false;
-  const cx = Math.max(min + r, Math.min(x, max - r));
-  const cy = Math.max(min + r, Math.min(y, max - r));
-  const dx = x - cx;
-  const dy = y - cy;
+/** Outline of the v in its own units, from the path in icon.svg. */
+const MARK: readonly (readonly [number, number])[] = [
+  [30.4, 100],
+  [9.2, 0],
+  [44.5, 0],
+  [53.3, 58.3],
+  [55, 72.4],
+  [56.5, 72.4],
+  [63.5, 58.4],
+  [96.6, 0],
+  [134.2, 0],
+  [72, 100],
+];
+const MARK_CENTER = [71.7, 50] as const;
+const MARK_WIDTH = 125;
+
+function inRoundedSquare(x: number, y: number, r: number): boolean {
+  const dx = Math.max(r - x, x - (1 - r), 0);
+  const dy = Math.max(r - y, y - (1 - r), 0);
   return dx * dx + dy * dy <= r * r;
+}
+
+function inMark(x: number, y: number): boolean {
+  let inside = false;
+  let prev = MARK[MARK.length - 1] as readonly [number, number];
+  for (const cur of MARK) {
+    if (cur[1] > y !== prev[1] > y && x < ((prev[0] - cur[0]) * (y - cur[1])) / (prev[1] - cur[1]) + cur[0]) {
+      inside = !inside;
+    }
+    prev = cur;
+  }
+  return inside;
 }
 
 /** Sample normalized coordinate (u, v) in [-1, 1] x [-1, 1]. */
 function sample(u: number, v: number, maskable: boolean): Rgba {
-  // Scale mark inward for maskable icons so content stays inside the central 80% safe zone.
-  const scale = maskable ? 0.72 : 0.92;
-  const x = u / scale;
-  const y = v / scale;
-
-  // Gauge arc (teal)
-  {
-    const cx = 0;
-    const cy = 0.18;
-    const r = 0.55;
-    const dist = Math.hypot(x - cx, y - cy);
-    const ang = Math.atan2(cy - y, x - cx); // 0 = right, pi = left
-    const inArc = dist >= r - 0.09 && dist <= r + 0.09 && ang >= -Math.PI + 0.35 && ang <= -0.35;
-    if (inArc) {
-      return TEAL;
-    }
-  }
-
-  // Needle (white) from hub toward upper-right
-  {
-    const x0 = 0;
-    const y0 = 0.18;
-    const x1 = 0.32;
-    const y1 = -0.22;
-    const dx = x1 - x0;
-    const dy = y1 - y0;
-    const len = Math.hypot(dx, dy);
-    const t = ((x - x0) * dx + (y - y0) * dy) / (len * len);
-    if (t >= 0 && t <= 1) {
-      const px = x0 + t * dx;
-      const py = y0 + t * dy;
-      const dist = Math.hypot(x - px, y - py);
-      const half = 0.045 * (1 - 0.4 * t);
-      if (dist <= half) return WHITE;
-    }
-  }
-
-  // Hub
-  if (Math.hypot(x, y - 0.18) <= 0.08) {
-    return WHITE;
-  }
-
-  if (maskable) {
-    return BG;
-  }
-
-  // Subtle framed card on dark background for standard icons
-  const px = (u + 1) * 0.5;
-  const py = (v + 1) * 0.5;
-  if (inRoundedRect(px, py, 0.04, 0.96, 0.19)) {
-    if (!inRoundedRect(px, py, 0.048, 0.952, 0.184)) {
-      return BORDER;
-    }
-    return SURFACE;
-  }
-  return BG;
+  // Maskable icons fill the whole square and keep the mark inside the central safe zone.
+  const width = maskable ? 0.5 : 0.56;
+  const units = MARK_WIDTH / width / 2;
+  if (inMark(MARK_CENTER[0] + u * units, MARK_CENTER[1] + v * units)) return WHITE;
+  if (maskable || inRoundedSquare((u + 1) / 2, (v + 1) / 2, 114 / 512)) return TRAIL;
+  return CLEAR;
 }
 
 function renderIcon(size: number, maskable: boolean): Buffer {
@@ -148,16 +121,18 @@ function renderIcon(size: number, maskable: boolean): Buffer {
           const u = ((px + (sx + 0.5) / ss) / size) * 2 - 1;
           const v = ((py + (sy + 0.5) / ss) / size) * 2 - 1;
           const c = sample(u, v, maskable);
-          r += c[0];
-          g += c[1];
-          b += c[2];
+          const alpha = c[3] / 255;
+          r += c[0] * alpha;
+          g += c[1] * alpha;
+          b += c[2] * alpha;
           a += c[3];
         }
       }
       const idx = (py * size + px) * 4;
-      rgba[idx] = Math.round(r * invSs2);
-      rgba[idx + 1] = Math.round(g * invSs2);
-      rgba[idx + 2] = Math.round(b * invSs2);
+      const cover = a / 255 || 1;
+      rgba[idx] = Math.round(r / cover);
+      rgba[idx + 1] = Math.round(g / cover);
+      rgba[idx + 2] = Math.round(b / cover);
       rgba[idx + 3] = Math.round(a * invSs2);
     }
   }

@@ -70,7 +70,8 @@ Dark mode is the default (`:root`, true-black-inspired canvas `#000000` with `#1
 | `--border`    | `rgba(255,255,255,0.09)` | `rgba(15,23,42,0.09)` | Hairline card & row separator                     |
 | `--text`      | `#f5f6f8`                | `#111318`             | Primary label                                     |
 | `--muted`     | `#8e95a3`                | `#636a78`             | Secondary label                                   |
-| `--accent`    | `#2ec4b6`                | `#0d9488`             | Brand accent, active tab, primary actions         |
+| `--accent`    | `#fff6ee`                | `#14211f`             | Ink: active tab, links, primary actions, charts   |
+| `--trail`     | `#f0431f`                | `#f0431f`             | Brand red: app mark and driven routes only        |
 | `--ok`        | `#30d158`                | `#1f8f43`             | Secure, healthy, active charging, positive status |
 | `--warn`      | `#ff9f0a`                | `#c96b00`             | Soft warning, low tire pressure, stale data       |
 | `--danger`    | `#ff453a`                | `#d70015`             | Hard alert, unlocked/open issue, destructive CTA  |

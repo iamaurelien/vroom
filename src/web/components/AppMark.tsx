@@ -1,11 +1,13 @@
-/** Shared placeholder mark: a simple gauge on a dark tile. Not a third-party logo. */
+/** The Vroom mark: the slanted v of the wordmark, white on trail red. Same drawing as public/icons/icon.svg. */
 export function AppMark({ size = 48 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <rect width="64" height="64" rx="16" fill="#15181d" />
-      <path d="M14 40 A18 18 0 0 1 50 40" stroke="#2ec4b6" stroke-width="5" stroke-linecap="round" fill="none" />
-      <circle cx="32" cy="40" r="3.5" fill="#e8eaed" />
-      <line x1="32" y1="40" x2="42" y2="28" stroke="#e8eaed" stroke-width="3" stroke-linecap="round" />
+    <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
+      <rect width="512" height="512" rx="114" fill="#f0431f" />
+      <path
+        fill="#fff"
+        transform="translate(91.5 141.3) scale(2.294)"
+        d="M30.4 100 9.2 0H44.5L53.3 58.3L55 72.4H56.5L63.5 58.4L96.6 0H134.2L72 100Z"
+      />
     </svg>
   );
 }

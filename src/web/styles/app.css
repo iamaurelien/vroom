@@ -10,8 +10,10 @@
   --border-strong: rgba(255, 255, 255, 0.16);
   --text: #f5f6f8;
   --muted: #8e95a3;
-  --accent: #2ec4b6;
-  --accent-contrast: #041b19;
+  --accent: #fff6ee;
+  --accent-contrast: #14211f;
+  /* Brand red: the app mark and driven routes only, never a control or a status. */
+  --trail: #f0431f;
   --ok: #30d158;
   --warn: #ff9f0a;
   --danger: #ff453a;
@@ -50,7 +52,7 @@
     --border-strong: rgba(15, 23, 42, 0.16);
     --text: #111318;
     --muted: #636a78;
-    --accent: #0d9488;
+    --accent: #14211f;
     --accent-contrast: #ffffff;
     --ok: #1f8f43;
     --warn: #c96b00;
@@ -573,7 +575,7 @@ body {
 }
 
 .battery-bar__fill--ok {
-  background: linear-gradient(90deg, var(--accent), var(--ok));
+  background: var(--ok);
 }
 
 .battery-bar__fill--warn {
@@ -2354,8 +2356,9 @@ body {
   height: 36px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: rgba(46, 196, 182, 0.2);
-  border: 1px solid rgba(46, 196, 182, 0.45);
+  /* The map is dark in both themes. */
+  background: rgba(255, 246, 238, 0.2);
+  border: 1px solid rgba(255, 246, 238, 0.45);
 }
 
 .car-marker__dot {
@@ -2363,10 +2366,10 @@ body {
   inset: 0;
   border-radius: 50%;
   background: var(--accent);
-  border: 2.5px solid #fff;
+  border: 2.5px solid var(--accent-contrast);
 }
 
-/* Trip mini-map start (green) / end (accent) / destination (blue) markers */
+/* Trip mini-map start (green) / end (trail) / destination (blue) markers */
 .trip-marker {
   width: 12px;
   height: 12px;
@@ -2376,7 +2379,7 @@ body {
 }
 
 .trip-marker--end {
-  background: var(--accent);
+  background: var(--trail);
 }
 
 .trip-marker--dest {
@@ -3028,7 +3031,7 @@ body {
   height: 14px;
   border-radius: 50%;
   background: var(--accent);
-  border: 2.5px solid #ffffff;
+  border: 2.5px solid var(--accent-contrast);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 

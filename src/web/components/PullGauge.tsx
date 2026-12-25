@@ -47,8 +47,8 @@ export function PullGauge({ progress, state, reducedMotion = false }: PullGaugeP
       >
         <defs>
           <radialGradient id={glowId} cx="50%" cy="88%" r="60%">
-            <stop offset="0%" stop-color="var(--accent, #2ec4b6)" stop-opacity="0.34" />
-            <stop offset="100%" stop-color="var(--accent, #2ec4b6)" stop-opacity="0" />
+            <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
           </radialGradient>
         </defs>
 
@@ -91,7 +91,7 @@ export function PullGauge({ progress, state, reducedMotion = false }: PullGaugeP
         <path
           class="ptr-gauge__arc"
           d="M 9 35 A 27 27 0 0 1 63 35"
-          stroke="var(--accent, #2ec4b6)"
+          stroke="var(--accent)"
           stroke-width="3.75"
           stroke-linecap="round"
           stroke-dasharray={ARC_LENGTH}
@@ -99,17 +99,9 @@ export function PullGauge({ progress, state, reducedMotion = false }: PullGaugeP
 
         {/* Rotating needle (transform-only GPU composited) */}
         <g class="ptr-gauge__needle">
-          <line
-            x1="36"
-            y1="35"
-            x2="36"
-            y2="12.5"
-            stroke="var(--accent, #2ec4b6)"
-            stroke-width="2.2"
-            stroke-linecap="round"
-          />
+          <line x1="36" y1="35" x2="36" y2="12.5" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" />
           <circle cx="36" cy="35" r="3.2" fill="currentColor" />
-          <circle cx="36" cy="35" r="1.5" fill="var(--accent, #2ec4b6)" />
+          <circle cx="36" cy="35" r="1.5" fill="var(--accent)" />
         </g>
       </svg>
     </div>
