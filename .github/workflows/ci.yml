@@ -48,7 +48,10 @@ jobs:
       - name: Install
         run: |
           echo insecure > ~/.curlrc # Caddy's own CA
-          export VROOM_COMPOSE_URL="file://$PWD/site/compose.yml"
+          # Some GitHub runners have their own proxy on 127.0.0.2:443, so 0.0.0.0:443 is not free there.
+          sed -E '/^ +ports:/s/"(80|443):/"127.0.0.1:\1:/g' site/compose.yml > ci-compose.yml
+          grep -F '"127.0.0.1:80:80", "127.0.0.1:443:443", "127.0.0.1:443:443/udp"' ci-compose.yml
+          export VROOM_COMPOSE_URL="file://$PWD/ci-compose.yml"
           sh site/install.sh | tee install.log
           grep "https://car.localhost/setup#link=" install.log
       - name: The certificate shown to the car is valid
@@ -60,7 +63,7 @@ jobs:
       - name: Update keeps the keys
         run: |
           before=$(sudo sha256sum ~/vroom/data/signing/fleet-key.pem)
-          VROOM_COMPOSE_URL="file://$PWD/site/compose.yml" sh site/install.sh
+          VROOM_COMPOSE_URL="file://$PWD/ci-compose.yml" sh site/install.sh
           test "$before" = "$(sudo sha256sum ~/vroom/data/signing/fleet-key.pem)"
       - if: failure()
         run: cd ~/vroom && docker compose logs
